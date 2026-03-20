@@ -1,0 +1,1915 @@
+
+
+=== PAGE 1 ===
+A HIDDEN MARKOV MODEL FOR STATISTICAL ARBITRAGE
+IN INTERNATIONAL CRUDE OIL FUTURES MARKETS
+VIVIANA FANELLI, CLAUDIO FONTANA, AND FRANCESCO ROTONDI
+Abstract. We study statistical arbitrage strategies in international crude oil futures markets.
+We analyse strategies that extend classical pairs trading strategies, considering two benchmark
+crude oil futures (Brent and WTI) together with the recently introduced Shanghai crude oil
+futures. We show that the time series of these three futures prices are cointegrated and we
+introduce a mean-reverting regime-switching process modulated by a hidden Markov chain to
+model the cointegration spread. By relying on this model and applying online ﬁlter-based pa-
+rameter estimators, we implement and test several statistical arbitrage strategies. Our analysis
+shows that: (i) arbitrage strategies involving the recently introduced Shanghai futures can be
+proﬁtable even under conservative levels of transaction costs; (ii) strategies based on our model
+outperform those relying solely on observed spread values; and (iii) incorporating three fu-
+tures contracts enables the implementation of arbitrage strategies even in cases where pairwise
+cointegration is not detected.
+1. Introduction
+Pairs trading strategies represent a well-known instance of statistical arbitrage strategies that
+exploit temporary deviations in the prices of similar securities from their long-term equilibrium in
+order to achieve proﬁts when convergence to the equilibrium is reached (see, e.g., [Vidyamurthy,
+2004], [Elliott et al., 2005], [Gatev et al., 2006]). Since one cannot determine ex ante when prices
+are going to realign, such strategies do not constitute pure arbitrage opportunities but rather
+statistical arbitrage opportunities, that are expected to deliver a proﬁt over a suﬃciently long
+time horizon. The proﬁtability of this type of strategies requires a strong long-term relationship,
+so that mispricings are temporary and likely to revert back quickly. This is typically captured
+through the existence of a cointegration relation among the considered security prices.
+In this work, we study statistical arbitrage strategies in international crude oil futures markets,
+inspired by pairs trading strategies. The futures contracts we consider are two established
+benchmark crude oil futures, the Brent and the West Texas Intermediate (WTI), together with
+the Shanghai crude oil futures more recently introduced in 20181. It is known that the Brent and
+the WTI futures prices are usually found to be cointegrated (see, e.g., [Kristoufek and Vosvrda,
+2014], [Cerqueti et al., 2019], [Cerqueti and Fanelli, 2021], [Cotter et al., 2022]). Nevertheless,
+Date: February 13, 2026.
+Key words and phrases. Pairs trading; crude oil futures; cointegration; spread process; mean-reverting process;
+regime switching; stochastic ﬁltering; EM algorithm.
+JEL classiﬁcation. C51, C58, G11, G15.
+Financial support from the University of Padova (research programme STARS StG PRISMA - “Probabilistic
+Methods for Information in Security Markets”) is gratefully acknowledged. This work is supported by the project
+P20224TM7Z (subject area: PE - Physical Sciences and Engineering) “Probabilistic methods for energy transi-
+tion” funded by the European Union - Next Generation EU under the National Recovery and Resilience Plan,
+Mission 4 Component 1 CUP C53D23008390001.
+1The Shanghai International Energy Exchange (INE) introduced crude oil futures on March 26, 2018. These
+contracts are known as the Shanghai crude oil futures and are traded on the Shanghai Futures Exchange (SHFE).
+They are quoted in Chinese yuan and based on the INE’s own benchmark, which is a blend of various Middle
+Eastern and Asian crude oil grades that reﬂects the speciﬁc needs of China’s oil imports.
+1
+
+=== PAGE 2 ===
+2 V. FANELLI, C. FONTANA, AND F. ROTONDI
+the Shanghai crude oil futures contract exhibits institutional and structural diﬀerences that
+can contribute to temporary segmentation from these traditional benchmarks. These diﬀerences
+include its denomination in Chinese Renminbi, trading restrictions and a benchmark composition
+based on Middle Eastern and Asian crude grades. Recent studies (e.g., [Yang et al., 2020], [Huang
+and Huang, 2020]) indicate that while the Shanghai market is gradually becoming more aligned
+with global benchmarks, it still shows signs of short-term divergences that present attractive
+opportunities for our statistical arbitrage strategies. These empirical ﬁndings motivate our joint
+cointegration analysis involving Brent, WTI, and Shanghai futures, and provide a compelling
+rationale for exploring potential statistical arbitrage opportunities in a globally integrated yet
+partially segmented crude oil futures market.
+We examine whether the introduction of the Shanghai crude oil futures has enabled inter-
+national arbitrageurs to achieve proﬁtable investments through statistical arbitrage strategies.
+Pairs trading on traditional crude oil benchmarks has already been studied (see, e.g., [Dunis
+et al., 2006], [Cummins and Bucca, 2012], [Baviera and Baldi, 2019]), while [Niu et al., 2023]
+test pairs trading strategies on the diﬀerent Shanghai futures contracts traded at the INE. To the
+best of our knowledge, our work is the ﬁrst to consider statistical arbitrage strategies involving
+the recently introduced Shanghai crude oil futures.
+From a methodological viewpoint, we improve on existing approaches to pairs trading by
+assessing the cointegration among the three futures prices at the same time and modelling the
+resulting cointegration spread by a mean-reverting process with regime-switching modulated by
+a hidden Markov chain. This generalizes the approach of [Tenyakov and Mamon, 2017] and
+[Elliott and Bradrania, 2018] and enables us to capture time-varying cointegration regimes. As
+the Markov chain is unobserved, we employ stochastic ﬁltering techniques to estimate the current
+regime and the model parameters, similarly as in [Erlwein and Mamon, 2009] and [Erlwein
+et al., 2010]. Parameter estimation is done by means of a ﬁlter-based version of the Expectation
+Maximization (EM) algorithm, as introduced in [Elliott et al., 1995] (see also [Fontana and
+Runggaldier, 2010] for an application to credit risk). The ﬁltering approach enables us to
+estimate the most likely regime and the model parameters in a dynamic way, thereby ensuring
+that the model stays constantly tuned to the actual market situation. In turn, this will enable
+us to construct statistical arbitrage strategies that are dynamically updated as new information
+arrives. After estimating our model over a training sample, we move out-of-sample and analyse
+several types of statistical arbitrage strategies.
+Our empirical analysis shows that statistical arbitrage strategies involving the three futures
+(Brent, WTI and Shanghai) at the same time deliver signiﬁcant investment performances even
+when transaction costs are accounted for and even in cases where cointegration does not hold
+between any individual pair of these contracts. Moreover, strategies that exploit our hidden
+Markov model for the cointegration spread are remarkably proﬁtable when compared to more
+traditional strategies based only on time series features. Our ﬁndings indicate that the greater
+proﬁtability of statistical arbitrage strategies involving the Shanghai futures can be explained
+by the higher speed of adjustment of the Shanghai futures prices compared to the Brent and the
+WTI. This implies that the Shanghai futures prices tend to revert back quickly to the long-run
+relationship, making easier the exploitation of temporary mispricings. This ﬁnding is in line
+with the fact that the proﬁtability of statistical arbitrage strategies tends to decline over time
+
+=== PAGE 3 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 3
+as markets develop (see, e.g., [Do and Faﬀ, 2010]), while the introduction of a new security can
+represent a valuable opportunity for arbitrageurs 2.
+The contribution of the paper is threefold. First, we corroborate the evidence of cointegration
+among the recently introduced Shanghai crude oil futures and two long-standing crude oil futures
+benchmarks, the Brent and the WTI. To our knowledge, this is the ﬁrst time that cointegration
+is assessed considering these three contracts together, rather than on a pairwise basis. As a
+second contribution, we propose a mean-reverting stochastic model for the cointegration spread
+that allows for regime switching by means of a hidden Markov chain determining the parameters
+of the process. We apply ﬁltering techniques to dynamically estimate the most likely regime and
+the model parameters. Finally, we empirically analyze diﬀerent statistical arbitrage strategies
+involving three crude oil futures contracts. Our results indicate that strategies that include
+a newly introduced security, like the Shanghai crude oil futures, along with traditional and
+well-established ones, like the Brent and the WTI, are remarkably proﬁtable and robust.
+The paper is structured as follows. Section 2 describes the cointegration structure and the
+stochastic model for the cointegration spread. Section 3 describes the statistical arbitrage strate-
+gies we implement and how their performance is assessed. Section 4 contains the results of our
+empirical analysis, while Section 5 concludes. The results of an additional empirical analysis
+based on daily data are reported as Supplementary Material.
+2. Cointegration analysis and spread modelling
+In this section, we introduce the stochastic model for the long-run relationship among the three
+crude oil future prices (Section 2.1) and describe how the model parameters can be dynamically
+estimated by means of ﬁltering techniques combined with the EM algorithm (Section 2.2).
+2.1. A mean-reverting hidden Markov model. Let Fi = (Fi
+t )t∈N denote the futures price
+process3, for i∈{B,S,W }, of the Brent (B), the Shanghai (S), and the WTI futures (W ). The
+processes FB and FW are typically found to be cointegrated, as documented by [Hammoudeh
+et al., 2008] and [Kristoufek and Vosvrda, 2014] among others. Similarly, [Yang and Zhou, 2020]
+and [Huang and Huang, 2020] show thatFS is cointegrated withFB and withFW . Therefore, it
+is reasonable to guess that the three futures price processes jointly considered are cointegrated,
+similarly to the case of the Brent, the Dubai and the WTI futures prices (see [Galay, 2019]). The
+cointegration among FB, FS, FW has not been tested in previous works and will be shown to
+hold in the following. In the presence of cointegration, there exists a linear combination of FB,
+FS,FW that follows a stationary and possibly mean-reverting process. As usual in cointegration
+analysis, we call this linear combination the spread process and denote it by S = (St)t∈N:
+(2.1) St :=λ0 +
+∑
+i=B,S,W
+λiFi
+t, for all t∈ N,
+for suitable coeﬃcients λ0,λB,λS,λW that constitute the cointegration vector λ.
+Using the cointegration vector estimated in-sample, an investor can evaluate the spread out-
+of-sample and set up statistical arbitrage strategies based on it, taking as portfolio weights the
+elements of the cointegration vector (see Section 3 for more details). These strategies turn out
+to be proﬁtable as long as the cointegrating relationship is stable, namely as long as the spread
+2See for instance [Cr´ epelli` ere et al., 2023] for an analysis of arbitrage opportunities in the emerging markets for
+cryptocurrencies.
+3We consider statistical arbitrage strategies based on the price processes of several assets. We refer to [Focardi
+et al., 2016] for an analysis of statistical arbitrage opportunities based on asset returns rather than prices.
+
+=== PAGE 4 ===
+4 V. FANELLI, C. FONTANA, AND F. ROTONDI
+S is stationary. In a standard cointegration analysis, the cointegration vector λ is assumed
+to be constant over time. However, previous works on the Brent and on the WTI document
+the presence of structural breaks in the cointegration vector (see, e.g., [Caporin et al., 2019]),
+showing also that the cointegration vector depends signiﬁcantly on the time window under
+consideration. As already noted by [Lee and Papanicolaou, 2016], this might severely impact
+the performance of pairs trading strategies based on cointegration. It is therefore appropriate
+to model the spread as a stochastic process with regime switching, updating dynamically the
+model parameters as new information becomes available. In this work, we adopt this approach
+and explicitly model the spread as a regime-switching stochastic process.
+Let (Ω,F, F = (Ft)t∈N, P) be a ﬁltered probability space supporting a sequence ( zt)t∈N of
+i.i.d. standard normal random variables and a Markov chain X = (Xt)t∈N with N states and
+transition matrix ΠΠΠ. The states of the Markov chain X represent diﬀerent market regimes, thus
+capturing the time-varying nature of the cointegrating relationship. The Markov chainX admits
+a representation of the form
+Xt+1 = ΠΠΠXt + Mt+1, for all t∈ N,
+where X0 is the initial state of the Markov chain and M = (Mt)t∈N is a sequence of martingale
+increments with M0 = 0 (see [Elliott et al., 1995], Chapter 2).
+For the spread process S, we assume autoregressive dynamics with regime switching:
+(2.2) St+1 =γ(Xt) +α(Xt)St +η(Xt)zt, S 0 =s0∈ R,
+whereγ,α andη are real-valued functions on RN. Without loss of generality and similarly as in
+[Elliott et al., 1995], we assume that the state space of the Markov chainX is the canonical basis
+of RN, denoted by {e1,..., eN}, so that γ(Xt) = γγγ⊤Xt with γγγ∈ RN. The term γi represents
+the intercept of S in the ith regime, while αi and ηi represent respectively the autoregressive
+coeﬃcient and the volatility ofS in theith regime, for eachi = 1,...,N . The condition|αi|< 1,
+ensures that the spread is mean-reverting within each regime and admits a unique stationary
+distribution conditionally on that regime. The resulting model for S is an autoregressive process
+of order one modulated by a Markov chain, widely used in the time-series literature to capture
+nonlinear dynamics and regime-dependent persistence (see, e.g., [Hamilton, 1994], Chapter 22),
+which can eﬀectively aﬀect the spread process in our context.
+Since the current market regime is generally unknown by market participants, we assume that
+the Markov chain X is unobservable, giving rise to an autoregressive process modulated by a
+hidden Markov model (AR-HMM). As a consequence, the current state of X has to be ﬁltered
+from the observations of the spread. Since we want to implement statistical arbitrage strategies
+that exploit the probabilistic structure of the model (2.2) for S, we need to estimateγγγ,ααα,ηηη and
+the transition matrix ΠΠΠ. In this partial observation setup, the estimation of γγγ,ααα,ηηη and ΠΠΠ can
+be done by a ﬁlter-based Expectation Maximization algorithm that we describe below.
+Remark 2.1. The regime-switching autoregressive model introduced above can be seen as
+a discrete-time representation, at the observation frequency, of a continuous-time Ornstein-
+Uhlenbeck process modulated by a hidden Markov model (OU-HMM). Speciﬁcally, let X =
+(Xt)t≥0 be a continuous-time Markov chain. The continuous-time analogue of the discrete-time
+spread dynamics (2.2) can then be written as follows:
+(2.3) d St =a(Xt) (β(Xt)−St) dt +ξ(Xt)dWt,
+
+=== PAGE 5 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 5
+where W = (Wt)t≥0 is a Brownian motion. The functions a, β and ξ represent respectively the
+speed of mean-reversion, the long-run mean and the volatility of the spread as functions of the
+current regime. OU-HMMs have been used for the modelling of interest rates ([Erlwein and
+Mamon, 2009], [Grimm et al., 2020]), commodity spot prices ([Erlwein et al., 2010]) and spreads
+between equity price processes ([Elliott and Bradrania, 2018]). The coeﬃcients of (2.3) can be
+mapped into the coeﬃcients of (2.2) as follows, where ∆ denotes the observation frequency:
+α(Xt) =e−a(Xt)∆, γ (Xt) =β(Xt)
+(
+1−e−a(Xt)∆)
+, η (Xt) =ξ(Xt)
+√
+1−e−2a(Xt)∆
+2a(Xt) .
+While continuous-time mean-reverting dynamics have been considered in several works on
+pairs trading (see for instance [Avellaneda and Lee, 2010, Bertram, 2010, Yun and He, 2022]),
+we emphasize that adopting the discrete-time formulation in (2.2) is not only motivated by the
+fact that observations are available at discrete intervals, but is also essential from an estimation
+perspective. In continuous time, the EM algorithm relies on equivalent measure transformations,
+under which volatility parameters are invariant. As a consequence, the volatility function cannot
+be estimated by a continuous-time EM algorithm, whereas the discrete-time formulation allows
+all model parameters, including volatility, to be consistently estimated.
+2.2. The ﬁlter-based Expectation Maximization algorithm. We now describe the ﬁlter-
+based Expectation Maximization (EM) algorithm for the estimation of the AR-HMM in (2.2).
+The following results are adapted from the general techniques described in [Elliott et al., 1995]
+and more speciﬁcally in [Erlwein and Mamon, 2009] for HMM-modulated autoregressive pro-
+cesses with Gaussian innovations. As a preliminary, we introduce the following auxiliary quan-
+tities that will be needed for the recursive estimation of the model parameters:
+• Jij
+t := ∑t
+n=1⟨Xn−1, ei⟩⟨Xn, ej⟩, representing the cumulative number of jumps of X from
+state ei to state ej until time t.
+• Oi
+t := ∑t
+n=1⟨Xn, ei⟩, representing the occupation time of X in state ei until time t.
+• Ti
+t (f) = ∑t
+n=1⟨Xn−1, ei⟩fn, wherefn is a generic function of the observations of S up to
+timen (in our case, the function fn will be given by fn =Sn,fn =S2
+n orfn =SnSn−1).
+We denote by FS = (FS
+t )t∈N, withFS
+t :=σ{S0,...,S t} for all t∈ N, the ﬁltration generated
+by the spread processS. We assume that FS represents the information available to the investor,
+who cannot observe the Markov chain X and can only access current and past discrete-time
+observations of the spread.
+We now state the recursive ﬁltering equations for the unobserved Markov chain X and the
+quantitiesJ,O,T , from which we derive the recursive equations for the EM estimators of ααα,γγγ,
+ηηη and ΠΠΠ. Those ﬁltered estimates will enable the investor to compute one-step-ahead forecasts
+of the conditional mean and variance of the spread, which will be used to design model-based
+statistical arbitrage strategies in Section 3. Fort∈ N, we denote by ˆXt := E
+[
+Xt|FS
+t
+]
+the ﬁltered
+estimate of the latent Markov chain at time t on the basis of the information generated by the
+observation process S up to time t. In an analogous way we deﬁne the ﬁltered estimates ˆJij
+t ,
+ˆOi
+t and ˆTi
+t (f) of the quantities introduced above. Moreover, we denote by ˆααα(t) = (ˆα(t)
+i )i=1,...,N
+the estimate of the parameter ααα on the basis of the information generated by the observation
+process S up to time t. The quantities ˆγγγ(t), ˆηηη(t), ˆΠΠΠ
+(t)
+are deﬁned analogously.
+As explained in [Elliott et al., 1995, Chapter 2], in order to ﬁlter the unobserved Markov chain
+X one can resort to a change of measure passing from P to an equivalent probability measure ˜P
+
+=== PAGE 6 ===
+6 V. FANELLI, C. FONTANA, AND F. ROTONDI
+under which the observation process S is independent of the Markov chain X. For each T∈ N,
+the probability measures P are ˜P are related by the Radon-Nikodym derivative
+ΛT = dP
+d˜P
+⏐⏐⏐⏐
+FT
+=
+T∏
+t=1
+λt,
+where
+(2.4) λt = exp
+(
+− 1
+η(Xt−1)2
+(
+(α(Xt−1)St−1 +γ(Xt−1))St + 1
+2 (α(Xt−1)St−1 +γ(Xt−1))2
+))
+.
+with Λ0 = 1. For convenience of notation, it is useful to represent the possible values of λt in
+(2.4) associated to each of the N states of X by a diagonal matrix Dt = [dij
+t ]i,j=1,...,N with
+(2.5) dii
+t = exp
+(
+− 1
+η2
+i
+(
+(αiSt−1 +γi)St + 1
+2 (αiSt−1 +γi)2
+))
+, for i = 1,...,N.
+The starting point of the ﬁltering algorithm is a set of initial guesses for the quantities X0
+(that delivers also the initial values of Oi
+0) and for ΠΠΠ,γγγ,ααα,ηηη, see Remark 2.2 for more details.
+By performing similar computations as in [Erlwein and Mamon, 2009], the recursive ﬁltering
+equations for X and for the auxiliary quantities J, O, T are given as follows:
+(2.6)
+ˆXt+1 = ΠΠΠDt+1 ˆXt,
+ˆJi,j
+t+1 =⟨111,ΠΠΠDt+1 ˆJi,j
+t +⟨ ˆXt, ei⟩⟨Dt+1ei, ei⟩πijej⟩,
+ˆOi
+t+1 =⟨111,ΠΠΠDt+1 ˆOi
+t +⟨ ˆXt, ei⟩⟨Dt+1ei, ei⟩ΠΠΠei⟩,
+ˆTi
+t+1(f) = ⟨111,ΠΠΠDt+1 ˆTi
+t (f) +⟨ ˆXt, ei⟩⟨Dt+1ei, ei⟩ftΠΠΠei⟩,
+for all t∈ N, where we denote by 1 11 the unit vector in RN. Observe that the ﬁlters in (2.6)
+depend on ΠΠΠ and, through the matrix Dt+1, also on γγγ,ααα,ηηη. Therefore, when implementing the
+ﬁltering procedure in practice these quantities must be replaced by their estimates ˆΠΠΠ
+(t)
+, ˆγγγ(t),
+ˆααα(t), ˆηηη(t) obtained at the previous time point t. In analogy to [Erlwein and Mamon, 2009], the
+equations for the EM recursive estimates of ΠΠΠ,γγγ,ααα,ηηη at time t are given by
+(2.7)
+ˆπ(t+1)
+ij =
+ˆJi,j
+t+1
+ˆOj
+t+1
+,
+ˆγ(t+1)
+i =
+ˆTi
+t+1(St+1)− ˆα(t)
+i ˆTi
+t (St)
+ˆOi
+t+1
+,
+ˆα(t+1)
+i =
+ˆTi
+t (St+1,St)− ˆγ(t+1)
+i ˆTi
+t (St)
+ˆTi
+t (S2
+t )
+,
+(
+ˆη(t+1)
+i
+)2 =
+ˆTi
+t+1(S2
+t+1) + (ˆα(t+1)
+i )2 ˆTi
+t (S2
+t ) + (ˆγ(t+1)
+i )2 ˆOi
+t+1
+ˆOi
+t+1
+−2ˆγ(t+1)
+i ˆTi
+t+1(St+1) + 2ˆα(t+1)
+i ˆTi
+t (St+1,St) + 2ˆα(t+1)
+i ˆγ(t+1)
+i ˆTi
+t (St)
+ˆOi
+t+1
+.
+It is worth noting that every time a new observation becomes available all the ﬁlters in (2.6) and
+(2.7) are simply updated without re-running the whole ﬁltering algorithm, due to its recursive
+nature. This is an advantage of the online ﬁlter-based EM algorithm, which allows the model
+to be constantly tuned to the actual market information in a computationally eﬃcient way.
+Remark 2.2 (Numerical aspects). In this remark we address some numerical aspects that have
+to be taken into account when implementing the above ﬁltering algorithm in practice:
+(1) Concerning the initialization of the algorithm, the initial state of the Markov chain X0
+also determines Oi
+0. In our analysis we set ˆX0 = e1 by convention. This implies ˆO1
+0 = 1
+
+=== PAGE 7 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 7
+and ˆOi
+0 = 0, for i = 2,...,N . With respect to the initial guess for Π ΠΠ, if N = 2, we
+set ˆπ(0)
+11 = 0.6 and ˆπ(0)
+22 = 0.5 since the perfectly symmetric initial guess ˆ π(0)
+11 = ˆπ(0)
+22 =
+0.5 tends to create numerical instabilities as there is no diﬀerence across states in the
+transition matrix. If N = 3, we set ˆπ(0)
+11 = 0.5, ˆπ(0)
+12 = 0.25, ˆπ(0)
+21 = 0.3, ˆπ(0)
+22 = 0.4 and
+ˆπ(0)
+31 = 0.2, ˆπ(0)
+33 = 0.6.
+(2) The initial guesses for the parametersγγγ,ααα,ηηη are derived from the data. More speciﬁcally,
+in the absence of regime switching, the spread process would follow a simple AR(1)
+process with constant parameters satisfying
+(2.8) St+1 =γ +αSt +εt+1, for all t∈ N,
+where ε = (εt)t∈N is a Gaussian white noise process with variance η2. In this case, the
+parameters γ, α, η can be estimated by ordinary least squares (OLS). In our empirical
+analysis we do so using the ﬁrst 20 datapoints of S, corresponding to one month of
+daily observations (twice the batch parameter m introduced below). For N = 1, we
+set ˆγ(0) = ˆγOLS, ˆα(0) = ˆαOLS and ˆη(0) = ˆηOLS, where ˆγOLS, ˆαOLS and ˆηOLS denote
+the OLS estimates of the parameters of (2.8). For N = 2, we let the initial guesses of
+all parameters for the two states be equally spaced with respect to the OLS estimates
+determined as above. Hence, we set ˆγ(0)
+1 = 1.3ˆγOLS and ˆγ(0)
+2 = 0.7ˆγOLS, and analogously
+for the other parameters. For N = 3, we follow the same reasoning and set ˆ γ(0)
+1 =
+1.3ˆγOLS, ˆγ(0)
+2 = ˆγOLS and ˆγ(0)
+3 = 0.7ˆγOLS, and similarly for the remaining parameters.
+(3) Due to the recursive and online nature of the ﬁlter-based EM algorithm, the speciﬁcation
+of initial parameter values constitutes the only non-data-driven input of the algorithm.
+This aspect is particularly relevant in regime-switching models, whose likelihood function
+is generally non-concave and may admit multiple local maxima (see, e.g., [McLachlan
+and Krishnan, 2008, Chapter 3]). To assess the stability of our results with respect to the
+initialization and address potential concerns related to convergence to local optima, we
+perform a systematic set of robustness checks by varying the initial values of all regime-
+dependent parameters and transition probabilities. As documented in Remarks 4.1 and
+4.3, while the resulting point estimates exhibit mild sensitivity to diﬀerent initializations,
+the performance of the strategies derived from the model remains stable. This indicates
+that the results reported in Section 4 are robust with respect to the initialization and
+are not aﬀected by convergence to a particular local maximum of the likelihood.
+(4) During the ﬁrst iterations of the algorithm it might happen that the quantity ˆOi
+t+1,
+which appears at the denominator in ˆγ(t+1)
+i and ˆη(t+1)
+i in (2.7), is equal to zero. This
+happens if the Markov chain has never visited state i before time t + 1. In this case,
+there is no way to update ˆγ(t+1)
+i and ˆη(t+1)
+i , which are left unchanged throughout the
+current iteration of the algorithm.
+(5) Quantities like ˆTi
+t (S2
+t−1), appearing at the denominator in ˆ α(t+1)
+i and ˆη(t+1)
+i in (2.7),
+might take very small values (especially when the S’s are close to zero) and this might
+induce numerical instabilities. The same issue can arise when computing the diagonal
+elements of D if the ˆη(t+1)
+i ’s are too close to zero. If not controlled for, these instabilities
+propagate, preventing the algorithm to converge. Therefore, for all denominators in (2.7)
+we check that the new estimate of the quantity of interest is not smaller/larger than ten
+times the previous estimate and, in case, we truncate the new estimate to that level.
+
+=== PAGE 8 ===
+8 V. FANELLI, C. FONTANA, AND F. ROTONDI
+(6) The two previous issues can be mitigated by adopting a batchwise approach, as pointed
+out in [Grimm et al., 2020], updating the parameters in (2.7) not at every time point t
+as the ﬁlters in (2.6) but rather every m steps. This technique stabilizes the estimates of
+the ﬁltered quantities in (2.6) and, as a consequence, the parameter estimates in (2.7).
+In our analysis we set m = 10, which amounts to updating the model parameters every
+two weeks.
+3. Statistical arbitrage strategies
+In this section we introduce several statistical arbitrage strategies that shall be tested (Section
+3.1) and describe the performance measures used to assess their proﬁtability (Section 3.2).
+3.1. Construction of statistical arbitrage strategies. As explained in [Vidyamurthy, 2004,
+Chapter 8], the basic intuition behind pairs trading is that whenever the spread deviates “suf-
+ﬁciently” from its equilibrium value, the investor should open a trading position, appropriately
+investing in the underlying assets. The position is then closed when this deviation corrects itself
+and the spread reverts to its equilibrium value. The precise speciﬁcation of what we mean above
+by “suﬃciently” determines a speciﬁc trading strategy, which can be summarized by a simple
+rule based on opening and closing signals, as explained in the following.
+We consider self-ﬁnancing trading strategies investing in futures contracts. Any cash not
+engaged in futures positions is implicitly invested in a riskless money market account, earning
+zero interest rate for simplicity of presentation. When no trading signal is active, the strategy
+holds no futures positions and therefore generates zero returns. Regardless of the speciﬁcation of
+opening/closing signals, we assume that the trading position is determined by the cointegration
+vector λ = (λ0,λB,λS,λW ) in (2.1), where λ0 represents the cash component. Abstracting
+from transaction costs, if an opening signal is received at time t when St > 0 (resp. St < 0),
+the investor has to go short (resp. long) on portfolio λ. This generates an inﬂow of money
+at time t equal to |St|. A position opened at time t− 1 is closed at time t if the spread St
+changes sign. The cointegration vector λ determines the relative composition of the portfolio.
+Since cointegration vectors are deﬁned only up to scale, a normalization is required to deﬁne
+the trading strategies in a a meaningful and economically interpretable way. In our framework,
+the scale of the investment at time t is set by normalizing the portfolio λ by the gross notional
+exposure, deﬁned as Gt :=|λ0| + ∑
+k=B,S,W|λk|Fk
+t , for t∈ N. This quantity represents the
+total market value of the long and short futures positions implied by the cointegration vector
+at prevailing prices. This normalization will yield returns per unit of gross exposure and ensure
+that performance measures are invariant to rescaling the cointegration vector (see Section 3.2).
+The above trading rule corresponds to the ﬁrst crossing of the spread through zero in discrete-
+time, consistent with standard practice in pairs trading. Closing the position as soon as the
+spread crosses zero will deliver either no cashﬂow or a small positive one. Therefore, these
+strategies are designed to deliver positive payoﬀs at their opening, with essentially zero cashﬂows
+when they are closed, similarly to arbitrage opportunities of the second kind (see, e.g., [Ingersoll,
+1987]). However, since it is not known ex ante if and when St will revert back to zero, these
+strategies are not pure arbitrage opportunities but only statistical arbitrage opportunities (see
+[Bondarenko, 2003] and [Rein et al., 2021] for a formalization of statistical arbitrage).
+Remark 3.1. We emphasize that, by design, our strategies are not zero-net investment strate-
+gies, which are a well-established approach in pairs trading. Instead, they can be described
+
+=== PAGE 9 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 9
+as “negative-cost” investment strategies: they generate a positive cash inﬂow at initiation and
+require no cash outﬂow at closure. Nevertheless, like traditional zero-net investment strategies,
+they do not require initial capital and are, in principle, scalable. Importantly, consistent with
+this feature, the returns reported in Subsection 3.2 should be interpreted as excess returns.
+In our analysis we consider ﬁve diﬀerent statistical arbitrage strategies. Strategy 1 serves as
+a simple benchmark and requires no explicit modelling of the spread process. Strategies 2 and 4
+are backward-looking in nature and are based on sample estimates of the moments of the spread.
+By contrast, Strategies 3 and 5 exploit the stochastic model introduced in Section 2, as they are
+based on one-step-ahead forecast of the spread and on the corresponding forecast interval.
+With the exception of the benchmark strategy, all strategies are designed to time both the
+opening and the closing of trades. These timing decisions are driven by crossings of the observed
+spread process with a set of bands, deﬁned either as probability intervals or as forecast intervals,
+depending on the speciﬁc strategy. The width of these bands is determined by the quantiles of the
+relevant distributions at a common conﬁdence levelα, which we refer to as the “bandwidth level”.
+The bandwidth level α controls the aggressiveness of the strategies by regulating the frequency
+of trading signals. Larger values ofα yield narrower bands and, therefore, more frequent trading.
+This raises the gross proﬁt potential by exploiting a larger number of spread deviations, but
+also ampliﬁes cumulative transaction costs and the exposure to short-lived noisy signals. On
+the contrary, smaller values of α yield wider bands and more conservative trading strategies,
+reducing transaction costs at the expense of potentially foregone trading opportunities.
+In Subsection 4.2, we examine the sensitivity of strategy performance to diﬀerent choices ofα,
+showing that some strategies exhibit robust performance across a wide range of values. For all
+further experiments, we consider α = 0.20, which represents an intermediate choice within the
+range commonly adopted in the literature, which spans from α = 0.30 (bands of approximately
+one standard deviation) to α = 0.05 (bands of approximately two standard deviations).
+Strategy 1: plain vanilla (PV) . This ﬁrst strategy is a benchmark in the pairs trading
+literature (see [Burgess, 1999]). According to this rule, the investor should open a position
+as soon as the spread diﬀers from zero. This strategy implies that the investor exploits every
+deviation of the assets from their long-run relationship and might be highly proﬁtable. However,
+this rule involves very frequent trading (since the spread oscillates frequently around zero) and,
+as shown below, might not be proﬁtable as soon as transaction costs are taken into account.
+Formally, assuming there is no open position at t− 1, a position is opened at t if St̸= 0.
+Strategy 2: probability interval (ProbI) . If the investor prefers avoiding too much trad-
+ing in order to save on transaction costs, she should open a position only when the spread
+deviates signiﬁcantly from zero. One common choice to quantify this deviation is to trade when
+the spread exceeds the so-called Bollinger band (see, e.g., [Endres and St¨ ubinger, 2019]), which
+coincides with the 95% probability interval under a normality assumption, where the two mo-
+ments of the distribution are estimated dynamically over a rolling window of n days. This
+improves on the related strategy analyzed in the seminal work of [Gatev et al., 2006], where
+the bands are just assumed to be constant and equal to twice the sample standard deviation.
+The present ProbI strategy generalizes the strategy analyzed in [Bock and Mestel, 2009], who
+consider two diﬀerent bands associated to two alternating market regimes.
+
+=== PAGE 10 ===
+10 V. FANELLI, C. FONTANA, AND F. ROTONDI
+Formally, assuming there is no open position at t− 1, a position is opened at time t if
+St /∈ (ˆµt−1−n:t−1±|qα
+2
+|ˆσt−1−n:t−1), where ˆµn1:n2 (resp. ˆσn1:n2) is the sample mean (resp. stan-
+dard deviation) estimated using the datapoints from n1 to n2, qα
+2
+is the α
+2 -quantile of the
+standard normal distribution and α is the previously described bandwidth level. This strategy
+is equivalent to the one based on the z-score (considered for instance in [Avellaneda and Lee,
+2010]), deﬁned as zt := St−ˆµt−1−n:t−1
+ˆσt−1−n:t−1
+, that prescribes to open a position at t ifzt /∈ (−qα
+2
+, +qα
+2
+).
+Strategy 3: prediction interval (PredI) . By exploiting our stochastic model of Section
+2, we can improve on the previous strategy by adopting a forward-looking approach, inspired by
+[Elliott et al., 2005]. According to the PredI rule, the interval the investor should consider is not
+the backward-looking probability interval introduced in strategy ProbI, but rather the prediction
+interval where the moments are computed according to the stochastic model of Section 2.1.
+Formally, assuming there is no open position at t− 1, a position is opened at time t if
+St /∈ (E[St|FS
+t−1]±|qα
+2
+|
+√
+Var[St|FS
+t−1]), where E[St|FS
+t−1] is the one step-ahead forecast of St
+and Var[St|FS
+t−1] its variance, both computed by relying on the ﬁltering algorithm described in
+Section 2.2 on the basis of the information generated by spread processS itself. More speciﬁcally,
+E[St|FS
+t−1] = ˆγ(t−1)( ˆXt−1) + ˆα(t−1)( ˆXt−1)St−1 and Var[St|FS
+t−1] = (ˆη(t−1)( ˆXt−1))2.
+Observe that these quantities depend on the ﬁltered estimate of the latent Markov chain X.
+Strategy 4: realized increment (RI). As suggested by [Dunis et al., 2006], another way to
+avoid too much trading and save on transaction costs is to look for increments of the spread that
+are signiﬁcantly “larger than usual”. According to this strategy, the investor has to ﬁrst compute
+the time series of the spread increments, that we denote by x = (xt)t∈N with xt :=St/St−1− 1.
+Then, she should open a position at time t if the increment xt is signiﬁcantly larger than the
+previous ones. A standard way to formalize this is to rely on two empirical quantiles.
+Formally, assuming there is no open position at t− 1, a position is opened at time t if
+xt /∈ (−|qα
+2,x|,|qα
+2,x|) where qα
+2,x is the empirical quantile of order α
+2 of the spread increment x.
+Strategy 5: predicted increment (PI) . By exploiting the stochastic model of Section 2,
+we can improve on strategy RI described above. More speciﬁcally, the investor can compute
+the series ˆx = (ˆxt)t∈N of predicted spread increments, with ˆxt := E[St+1|FS
+t ]/St− 1, and trade
+whenever the predicted increment lies outside a given interval.
+Formally, assuming there is no open position at t− 1, a position is opened at time t if
+ˆxt /∈ (−|qα
+2,x|,|qα
+2,x|).
+Finally, we shall also consider two passive strategies that do not incur into transaction costs:
+a buy-and-hold position on the S&P500 index (Ex. S&P), which will be used as a generic
+benchmark, and a buy-and-hold position on the Invesco DB Oil Fund 4 (Ex. ETF), which is one
+of the most liquid ETFs for crude oil futures markets and represents a simple alternative for an
+investor willing to invest in the crude oil futures market. For sake of comparison, the returns of
+both these strategies are computed in excess of the prevailing risk-free rate.
+4See https://www.invesco.com/us/ﬁnancial-products/etfs/product-detail?audienceType=Investor&ticker=DBO.
+Numerical experiments show that diﬀerent alternatives, like the United States Oil Fund ETF or the WisomTree
+Crude Oil ETF, are characterized by almost identical performances.
+
+=== PAGE 11 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 11
+Remark 3.2 (Alternative statistical arbitrage strategies). Other statistical arbitrage strategies
+inspired by pairs trading proposed in the literature involve: moving-average trading strategies
+based on the diﬀerence between a short and a long moving average for the spread (see [Alizadeh
+and Nomikos, 2008]); strategies based on ﬁrst-passage times when the spread is modelled as a
+standard Ornstein-Uhlenbeck process (see [Bertram, 2010] and [Cummins and Bucca, 2012]);
+strategies constructed by relying on a machine learning approach that compares possible invest-
+ment strategies on a training sample (see [Sarmento and Horta, 2021]).
+3.2. Performance measurement. As pointed out in [Gatev et al., 2006], computing returns
+for trading strategies based on the concept of pairs trading is non-trivial due to several factors
+that complicate the calculation and interpretation of performance metrics. First of all, there are
+days in which a trading position is open and days in which there is no open position. Moreover, a
+successfully executed trade delivers a positive cashﬂow when opened and a non-negative cashﬂow
+when closed, thus preventing the computation of a standard return. To overcome these issues,
+it is common to rely on the daily mark-to-market proﬁt & loss indicator.
+Let us assume that the strategy is applied over a time period spanning n days. Following
+the original methodology proposed by [Gatev et al., 2006], which is widely used in the context
+of pairs trading strategies (see, e.g., [Cummins and Bucca, 2012] and [Hain et al., 2018]), we
+compute the daily mark-to-market return rt for each day t = 1,...,n as
+(3.1) rt =
+K∑
+k=1
+(
+Ik
+t· Fk
+t −Fk
+t−1
+Fk
+t−1
+· Fk
+t−1|λk|
+|λ0| + ∑K
+j=1Fj
+t−1|λj|
+−| ∆Ik
+t|· ckFk
+t|λk|
+|λ0| + ∑K
+j=1Fj
+t−1|λj|
+)
+where:
+• K is the number of futures contracts considered in the trading strategy, which is three
+in our benchmark case;
+• Ik
+t is a three-state indicator variable that takes the value 1, −1, or 0, corresponding
+to a long, short, or neutral (no position) state, respectively, for futures contract k.
+∆Ik
+t =Ik
+t−Ik
+t−1, which is nonzero only when a position is opened or closed on day t;
+• ck represents the transaction cost parameter associated with trading futures contract k,
+applied when a position is opened or closed.
+The ﬁrst term in (3.2) represents the daily mark-to-market proﬁt or loss generated by the futures
+positions, weighted by their relative contribution to the total gross exposure. The second term
+accounts for transaction costs incurred when positions are opened or closed, proportional to
+the current market value of the traded contracts and independent of trading direction. By
+construction, if there is no open position on day t, then rt = 0. The daily returns deﬁned in
+(3.2) represent excess returns per unit of gross notional exposure, as in [Hain et al., 2018]. In
+particular, the normalization ensures comparability across diﬀerent strategies. Because trading
+positions are initiated only when the spread deviates suﬃciently from its equilibrium value,
+the opening of a position generates an immediate positive cash inﬂow, while closing positions
+produces no negative cash outﬂow (apart from transaction costs). As a consequence, the daily
+returns deﬁned in (3.2) can be interpreted as excess returns.
+The overall performance of a given strategy is then evaluated by computing
+(3.2) R :=
+n∏
+t=1
+(1 +rt)− 1.
+
+=== PAGE 12 ===
+12 V. FANELLI, C. FONTANA, AND F. ROTONDI
+Futures contract Transaction costs parameter ci (bps)
+Brent 5.80
+Shanghai 53.71
+WTI 20.24
+Dubai 1.52
+Table 1. Estimates of the transaction cost parameters ci for the four futures contracts consid-
+ered in our statistical arbitrage strategies.
+To facilitate comparison across samples of diﬀerent lengths, we shall always report the returns
+in (3.2) in annual terms: following the usual convention, this amounts to multiply R by 250/n.
+Daily returns computed as above typically alternate between periods in which a position is
+active and periods in which no position is held. As a consequence, daily returns may exhibit sub-
+stantial short-term variability and are of limited standalone relevance for an investor primarily
+concerned with the proﬁtability over complete trading episodes. For this reason, we introduce
+an additional trade-level performance measure based on individual trading windows, deﬁned as
+the time interval between the opening and closing of a position. Formally, let Ik
+t ∈{− 1, 0, 1}
+denote the position indicator for futures contract k at time t, as deﬁned above, and deﬁne the
+aggregate position indicator
+It := max
+k=1,...,K
+|Ik
+t|,
+which equals one whenever at least one futures position is open and zero otherwise. Let
+{(σj,τj)}NTW
+j=1 denote the resulting sequence of non-overlapping trading windows, where NTW
+denotes the total number of completed trading windows over the entire sample and
+σj := min{t>τ j−1 :It = 1, It−1 = 0} and τj := min{t>σ j :It = 0},
+with τ0 := 0. For each trade j = 1,...,N TW, the trading-window return is deﬁned as
+(3.3) RTW
+j :=
+τj∏
+t=σj+1
+(
+1 +rt
+)
+− 1,
+wherert denotes the daily return deﬁned in (3.1). For brevity of notation, we denote byRTW the
+collection of trading-window returns over the entire sample. Note that, since rt = 0 whenever no
+position is open, RTW
+j coincides with the compounded return generated over the holding period
+of trade j. Trading-window returns thus provide a direct measure of per-trade proﬁtability,
+complementary to daily and aggregate return measures.
+When evaluating the performance of statistical arbitrage strategies, which typically entail
+frequent trading, transaction costs can play a signiﬁcant role and substantially aﬀect net prof-
+itability, as discussed in [Do and Faﬀ, 2012]. Following [Hain et al., 2018], we estimate each
+contract-speciﬁc transaction cost parameter ci as the average eﬀective daily half bid-ask spread
+over the full sample period. The resulting transaction cost estimates are reported in Table 1.
+As expected, the highest transaction cost is associated with the Shanghai contract, which corre-
+sponds to the youngest and least mature market among those considered and may therefore be
+subject to relatively higher trading frictions. Overall, the estimated transaction cost parameters
+are in line with values documented in the literature. In particular, studies on pairs trading in-
+volving USD-denominated crude oil futures report transaction costs ranging from approximately
+c = 20 bps in [Alizadeh and Nomikos, 2008] to about c = 60 bps in [Do and Faﬀ, 2012].
+Unlike pure arbitrage opportunities, statistical arbitrage strategies are not exempt of ﬁnancial
+risk. For this reason, we also consider the Sharpe ratio, a widely used risk-adjusted performance
+
+=== PAGE 13 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 13
+measure
+(3.4) SR :=
+1
+n
+∑n
+t=1rt√
+1
+n
+∑n
+t=1
+(
+rt− 1
+n
+∑n
+v=1rv
+)2
+,
+where we do not subtract the prevailing risk-free rate in the numerator, as our returnsrt represent
+excess returns. For the sake of comparability, we shall always express the Sharpe Ratio of a
+given trading strategy in annual terms. In Section 4.2.1, we will perform an additional analysis
+by also computing the Value-at-Risk, the Expected Shortfall and the Maximum Drawdown of
+the diﬀerent strategies introduced in Section 3.1. Moreover, to address the limitation that the
+Sharpe Ratio captures only the ﬁrst two moments of the return distribution, we also examine
+the full empirical distribution of returns generated by our strategies.
+4. Empirical analysis
+This section is divided into four subsections. In Section 4.1, we perform the cointegration
+analysis among the three futures prices over a ﬁxed time period. In Section 4.2, we evaluate
+and compare the performance of the statistical arbitrage strategies introduced in Section 3.1.
+In Section 4.3, we test our strategies with respect to diﬀerent choices of the futures contracts,
+replacing the Shanghai futures with the Dubai futures. Finally, in Section 4.4, we verify the
+robustness of our ﬁndings by testing the statistical arbitrage strategies with respect to diﬀerent
+levels of transaction costs and over diﬀerent time periods.
+4.1. Cointegration analysis, ﬁltering and parameter estimation.
+4.1.1. Data description. We consider daily5 and weekly futures prices for the Brent, the WTI and
+the Shanghai futures, the latter converted from CNY to USD. Speciﬁcally, we focus on continuous
+price series constructed from futures contracts with the nearest monthly maturity, identiﬁed
+by the following Datastream mnemonics: LLCC.01 for Brent, NCLC.01 for WTI, SICC.01 for
+Shanghai, and OLDUB1M for Dubai crude oil futures, which is introduced in the analysis in
+Subsection 4.3. By construction, these rolled series may exhibit a non-negligible roll yield,
+arising from the fact that the price of an expiring contract can diﬀer from that of the next-
+nearest maturity. However, as discussed in Section 2, our statistical arbitrage strategies are
+based on the cointegrating relationships among these futures. Since all the futures contracts
+are written on essentially the same underlying asset (crude oil), the estimated cointegrating
+coeﬃcients tend to sum to a value close to zero. This property naturally mitigates the impact of
+roll yield, as the roll yields across diﬀerent contracts usually move together and, when combined
+linearly with cointegrating coeﬃcients that approximately sum to zero, their eﬀects largely oﬀset
+one another.
+While the time series for the Brent and the WTI start in the eighties, the Shanghai has been
+trading only since March 2018. Therefore, our dataset spans from t0 = 03/26/2018 to T =
+06/30/2023, including 1373 daily observations and 273 weekly ones. The weekly futures prices
+are shown in Figure 1, where the sharp decline in crude oil prices following the COVID-19 crisis
+in early 2020 as well as the pronounced peak associated with the outbreak of the Russia-Ukraine
+conﬂict in 2022 and the subsequent period of increased volatility are clearly visible.
+We split the full dataset into a training sample and a test sample . We label by tB the ﬁrst
+date of the test sample, which in our analysis is set at 07/01/2022, represented by a black dashed
+5Statistical arbitrage opportunities arise also intraday. See for instance [Marshall et al., 2013] for an analysis of
+this kind of opportunities in the ETFs market.
+
+=== PAGE 14 ===
+14 V. FANELLI, C. FONTANA, AND F. ROTONDI
+2019 2020 2021 2022 2023
+0
+20
+40
+60
+80
+100
+120
+140
+Brent
+Shanghai
+WTI
+Figure 1. Weekly futures prices of the three contracts. The black dashed line corresponds to
+07/01/2022, which separates the training sample from the test sample.
+Brent Shanghai WTI
+ADF 0.9434 0.8535 0.9423
+PP 0.8788 0.8413 0.8714
+bP 0.9548 0.9471 0.9425
+Table 2. p-values of the Augmented Dickey-Fuller (ADF), the Phillips-Perron (PP) and the
+breakpoint Perron (bP) tests. The number of lag length for the ADF and the bP is chosen
+according to the Schwarz IC.
+line in Figure 1. Therefore, the test sample includes a year of observations, corresponding to
+261 (resp. 52) daily (resp. weekly) observations.
+4.1.2. Unit roots, V AR and cointegration analysis. We perform a cointegration analysis based
+on weekly data, following the usual steps of cointegration analysis (see, e.g., [Guidolin and Pedio,
+2018, Chapter 4]). The choice of using weekly data is typical in the literature as daily data tend
+to be more volatile and noisy due to several factors such as intraday trading, news releases,
+and other short-term ﬂuctuations. In the Supplementary Materials, we report the results of the
+cointegration analysis on daily data: while our main ﬁndings are not aﬀected by the choice of
+weekly or daily data, it turns out that the performances of our statistical arbitrage strategies
+are superior when weekly data are used for the cointegration analysis.
+Before assessing the presence of one or more cointegrating relationships among the three
+futures prices, we test whether each of them is integrated of some order. To this eﬀect, we run
+standard unit root/stationarity tests on each of the three series individually, running the ADF
+and the PP tests ([Said and Dickey, 1984], [Phillips and Perron, 1988]) for the presence of a unit
+root. Moreover, we account for possible structural breaks at an unknown time by running also
+the breakpoint Perron unit root test ([Perron, 1997]). The p-values of these tests are reported
+in Table 2. We ﬁnd a strong evidence that the three series contain (at least) a unit root. The
+same tests on the ﬁrst diﬀerences of the three series deliver p-values all lower or equal to 1%,
+indicating that the series contain only one unit root. Therefore, we can conclude that the three
+series are integrated of order one.
+
+=== PAGE 15 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 15
+r h Trace test stat. Crit. val. p-value
+0 1 35.5106 29.7976 0.0099
+1 0 10.0981 15.4948 0.3074
+2 0 0.8131 3.8415 0.5153
+Table 3. Results of [Johansen, 1988] trace test. h is the rejection decision of the trace test
+with null hypothesis “there exist less than or equal to r cointegrating relationships”.
+Given the similarities among the three crude oil futures contracts, it is natural to study
+whether the stochastic trend found in the three series is common. Among the two main ap-
+proaches to cointegration, the one of [Engle and Granger, 1987] and the one of [Johansen, 1988]
+and [Johansen, 1995], we opt for the latter. Indeed, the Engle and Granger approach would
+require to choose a priori a reference futures contract among the three under consideration and
+there is no objective way to do so. In order to assess any cointegrating relationship by means
+of the Johansen procedure, we ﬁrst formulate a vector autoregressive model of order p (VAR(p)
+henceforth). We choose p by minimizing the Schwarz IC, which is known to deliver the most
+parsimonious speciﬁcation. On our test sample, we obtain that the optimal number of lags p
+is equal to two (this result is quite stable even when considering diﬀerent test samples, namely
+when changing t0 and/or tB). The resulting (reduced-form) VAR(2) can be written as
+Ft = a0 + A1Ft−1 + A2Ft−2 + ut
+where Ft = (FB
+t ,F S
+t ,F W
+t ) are the three variables of interest, a0∈ R3, Ai∈ R3×3, i = 1, 2, are
+the parameters of the model and ut is a three-dimensional white noise process with covariance
+matrix Σ∈ R3×3. The VAR(2) model is estimated by ordinary least squares and the resulting
+point estimates and standard errors are given by
+
+
+FB
+t
+FS
+t
+FW
+t
+
+ =
+
+
+1.546
+(1.095)
+1.111
+(0.883)
+1.354
+(1.093)
+
+
++
+
+
+0.614∗∗
+(0.249)
+0.088
+(0.125)
+0.147
+(0.234)
+0.510∗∗
+(0.201)
+0.555∗∗∗
+(0.101)
+−0.100
+(0.189)
+−0.221
+(0.249)
+0.111
+(0.125)
+0.968∗∗∗
+(0.233)
+
+
+
+
+FB
+t−1
+FS
+t−1
+FW
+t−1
+
+
++
+
+
+0.266
+(0.258)
+−0.157
+(0.113)
+0.034
+(0.238)
+−0.221
+(0.208)
+0.158∗
+(0.091)
+0.077
+(0.192)
+0.242
+(0.257)
+−0.214∗
+(0.112)
+0.100
+(0.237)
+
+
+
+
+FB
+t−2
+FS
+t−2
+FW
+t−2
+
+ +
+
+
+uB
+t
+uS
+t
+uW
+t
+
+
+where∗∗∗,∗∗ and∗ represent, respectively, a statistical signiﬁcance at the 1%, 5% and 10% level.
+Inspecting the roots of the characteristic equation, this VAR(2) speciﬁcation appears to satisfy
+the stability condition.
+We can now perform the cointegration test. We adopt the trace test of [Johansen, 1988] and
+allow for a constant in the cointegrating relationship. Looking at the results reported in Table 3,
+the test indicates the presence of only one cointegrating relationship. Moreover, in our dataset
+we ﬁnd that this result is robust also when considering diﬀerent time windows. We can therefore
+estimate the following vector error correction model (VECM henceforth):
+∆Ft =πππ0 + Π0Ft−1 + Π1∆Ft−1 + Π2∆Ft−2 +εεεt
+
+=== PAGE 16 ===
+16 V. FANELLI, C. FONTANA, AND F. ROTONDI
+where ∆ is the ﬁrst diﬀerence operator and πππ0∈ R3, Πi∈ R3×3, i = 0, 1, 2, c∈ R are the
+parameters of the model and εεεt is a three-dimensional white noise process with covariance
+matrix Σu∈ R3×3.
+Since we cannot reject that rank [ Π0] = 1, the matrix Π0 can be decomposed as Π0 =αααβββT
+with βββ∈ R3. Rewriting πππ0 as πππ0 = αααc0 + c1, with c0∈ R and c1∈ R3, we can derive the
+expression of the resulting cointegration relationship, c0 +βββ⊤Ft, which is our spread process S,
+and the adjustment coeﬃcients ααα that measure the speed of convergence of each series to the
+long-run relationship. The maximum likelihood estimates of the full VECM, together with their
+standard errors and statistical signiﬁcance, indicated as before by ∗∗∗,∗∗, and ∗, are
+
+
+∆FB
+t
+∆FS
+t
+∆FW
+t
+
+ =
+
+
+0.200
+(0.271)
+0.131
+(0.217)
+0.199
+(0.269)
+
+
++
+
+
+0.059
+(0.151)
+0.419∗∗∗
+(0.121)
+0.063
+(0.149)
+
+
+(
+FB
+t−1− 0.698FS
+t−1− 0.340FW
+t−1 + 0.432
+)
++
+
+
+−0.362
+(0.267)
+0.088
+(0.142)
+0.140
+(0.235)
+0.109
+(0.214)
+−0.162
+(0.114)
+0.039
+(0.188)
+−0.220
+(0.265)
+0.093
+(0.141)
+0.007
+(0.234)
+
+
+
+
+∆FB
+t−1
+∆FS
+t−1
+∆FW
+t−1
+
+(4.1)
++
+
+
+−0.132
+(0.263)
+−0.073
+(0.119)
+0.267
+(0.239)
+−0.103
+(0.211)
+−0.133
+(0.095)
+0.144
+(0.191)
+0.111
+(0.261)
+−0.102
+(0.118)
+0.061
+(0.237)
+
+
+
+
+∆FB
+t−2
+∆FS
+t−2
+∆FW
+t−2
+
+ +
+
+
+εB
+t
+εS
+t
+εW
+t
+
+.
+Having framed the system within a VECM framework, it is possible to investigate both short-run
+and long-run Granger causality, as well as their direction, among the variables. The estimates
+reported in (4.1) provide limited evidence of short-run causality, since the coeﬃcients on the
+lagged ﬁrst-diﬀerence terms are generally not statistically signiﬁcant at conventional levels. In
+contrast, the adjustment coeﬃcient in the equation for ∆ FS
+t is positive and statistically signiﬁ-
+cant at the 1% level, while the corresponding coeﬃcients in the equations for ∆ FB
+t and ∆FW
+t
+are not statistically diﬀerent from zero. This pattern indicates that deviations from the long-
+run equilibrium are primarily corrected through adjustments in FS
+t , implying a unidirectional
+long-run causal relationship running from FB
+t and FW
+t to FS
+t . From a trading perspective, the
+fact that the Shanghai futures price adjusts to restore the long-run relationship suggests that
+it plays a stabilizing role within the system, making it a promising candidate for pairs trading
+strategies based on mean reversion.
+Given the estimates in (4.1), in our test sample the spread process results to be given by
+(4.2) St =FB
+t − 0.6982FS
+t − 0.3402FW
+t + 0.4322
+and it is plotted in Figure 2. As can be seen from this ﬁgure, the spread process exhibits
+a stationary behavior. Coherently, the ADF and PP tests reject the hull hypothesis of the
+presence of a unit root while the KPSS test ([Kwiatkowski et al., 1992]) cannot reject the null
+hypothesis of stationarity of the series. Moreover, as can be seen from Figure 3, both the ACF
+and the PACF of S decline to zero. In particular, only the ﬁrst two lags of the PACF seem
+to be statistically diﬀerent from zero. This indicates some degree of mean-reversion of S that
+empirically justiﬁes modelling S by means of the stochastic model introduced in Section 2.1.
+
+=== PAGE 17 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 17
+Jan 2018 Jan 2019 Jan 2020 Jan 2021 Jan 2022 Jan 2023
+-10
+-5
+0
+5
+10
+Spread
+Figure 2. Resulting spread process within the test sample.
+-0.2
+0
+0.2
+0.4
+0.6
+0.8
+1
+Sample Autocorrelation
+Spread - ACF
+0 5 10 15 20 25
+Lag
+-0.2
+0
+0.2
+0.4
+0.6
+0.8
+1
+Sample Partial Autocorrelation
+Spread - PACF
+0 5 10 15 20 25
+Lag
+Figure 3. ACF and PACF of the spread process over the training sample, weekly observations.
+4.1.3. Filtering the spread. We now estimate the parameters of the AR-HMM for S. We ﬁrst
+determine the most likely numberN of the states of the latent Markov chainX; we then compute
+daily ﬁltered estimates of X; ﬁnally, we estimate the model parameters γγγ,ααα,ηηη in (2.2) and the
+transition matrix ΠΠΠ by means of the ﬁlter-based EM algorithm described in Section 2.2. We
+implement the ﬁltering and parameter estimation procedure on daily data. The choice of daily
+data is motivatied by two reasons: ﬁrst, we want to rely on a large dataset for the estimation of
+the parameters of the spread process, in order to capture its short-term variations; second, we
+want to possibly implement trading strategies on a daily basis rather than on a weekly basis.
+The daily spread process is determined by using the weights reported in (4.2). We estimate
+the model for N∈{ 1, 2, 3}. Since our trading strategy is based on the forecasts generated by
+the model, we compute the mean forecast error over the trading sample and select the value
+of N that minimizes it. According to this criterion, the preferred speciﬁcation in the training
+sample features N = 2 states for the Markov chain X.
+Figure 4 illustrates the time evolution of the ﬁltered estimates of the model parameters γγγ,ααα,
+ηηη and of the probabilities πii, i = 1, 2, of the Markov chain X to remain in its current state.
+Due to the well-known issue of slow convergence of the EM algorithm, the estimates turn out
+to be unstable at the beginning of the training sample. Afterwards, they stabilize and only
+major changes in the underlying observations have an impact on the estimates. For example, we
+
+=== PAGE 18 ===
+18 V. FANELLI, C. FONTANA, AND F. ROTONDI
+0
+1
+2
+3
+0
+0.5
+1
+0
+1
+2
+2019 2020 2021 2022 2023
+0.6
+0.8
+1
+Figure 4. Recursively updated estimates of γi, αi, ηi and πii, i = 1, 2, for the N = 2 AR-HMM.
+Jul 2022 Sep 2022 Nov 2022 Jan 2023 Mar 2023 May 2023
+-15
+-10
+-5
+0
+5
+10
+Figure 5. One-step ahead forecasts and actual values of S across the test sample.
+observe an instability in the ﬁltered parameter estimates around the onset of the war in Ukraine,
+coinciding with a period of heightened market volatility.
+For the sake of reference, row “baseline” of Table 4 reports the parameter estimates at the
+end of the training sample. The results indicate that both regimes are highly persistent, with
+the second regime being particularly so, as reﬂected by a transition probability π22 close to one.
+The two regimes exhibit comparable mean-reversion speeds, as measured by the autoregressive
+coeﬃcients α, while diﬀering markedly in their long-run mean and volatility parameters. In
+particular, regime 1 is characterized by higher values of the long-run mean level γ and volatility
+η, whereas regime 2 exhibits markedly lower values for both parameters.
+Figure 5 displays the one-step ahead forecast ofS along with the realized value across the test
+sample. As can be seen from this ﬁgure, the ﬁltering algorithm produces fairly good forecasts
+of the realizations of the spread.
+
+=== PAGE 19 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 19
+State 1 State 2
+ˆπ11 ˆπ22 ˆγ1 ˆα1 ˆη1 ˆγ2 ˆα2 ˆη2
+baseline 0.8588 0.9732 0.4705 0.6214 1.8343 0.0855 0.8164 1.2187
+mean 0.9255 0.9627 0.4504 0.6426 1.5606 0.0600 0.8049 1.2777
+std. dev. 0.0583 0.0559 0.0948 0.1319 0.4821 0.0587 0.0405 0.0951
+t-ratio 15.87 17.21 4.75 4.87 3.24 1.02 19.85 13.44
+Table 4. Point estimates of the AR-HMM parameters at the end of the training sample under
+diﬀerent initializations. The baseline case refers to the initialization procedure described in part
+(1) of Remark 2.2. The “mean” and “std. dev.” rows summarize parameter estimates from 100
+runs of the ﬁltering algorithm with random initializations, as described in Remark 4.1.
+Remark 4.1 (Robustness of the estimates to ﬁltering initialization) . To assess the stability of
+the parameter estimates with respect to the initialization of the ﬁltering algorithm, we consider
+the two-state HMM speciﬁcation and repeat the ﬁlter-based EM algorithm under randomized
+initial conditions. This procedure also serves to address potential local-maxima issues inherent
+in EM estimation (see, e.g., [McLachlan and Krishnan, 2008, Chapter 3]). We perform 100 inde-
+pendent runs of the algorithm. The transition probabilities π11 andπ22 are independently drawn
+from the interval (0.5, 1) in order to enforce a minimum degree of regime persistence in the hid-
+den Markov chain. The initial guesses for the regime-dependent AR parameters are anchored to
+the preliminary OLS estimates obtained as in part (1) of Remark 2.2. For each parameter, lower
+and upper bounds are drawn uniformly from (0 .5, 0.95) and (1.05, 1.5) times the corresponding
+OLS estimate, respectively. States are consistently labeled so that State 1 is associated with the
+larger value ofγ. The results reported in Table 4 indicate a remarkable stability in the estimated
+transition probabilities and limited variability in most regime-dependent parameters 6. For the
+majority of parameters, the mean estimate across initializations substantially exceeds the corre-
+sponding standard deviation, indicating limited sensitivity to initialization. An exception is the
+long-run mean in the second regime, whose estimate is close to zero. As documented in Remark
+4.3, these mild instabilities have negligible impact on the performance of the statistical arbitrage
+strategies, which are primarily driven by opening signals and are therefore less sensitive to small
+deviations in the model parameters. This indicates that the economically relevant outcomes of
+the model are robust to initialization and not driven by convergence to a speciﬁc local optimum.
+4.2. Testing the strategies. We now analyze over the test sample (from tB = 07/01/2022
+until T = 06/30/2023) the ﬁve statistical arbitrage strategies described in Section 3.1: the
+plain Vanilla (PV), the probability interval (ProbI), the prediction interval (PredI), the realized
+increment (RI), the predicted increment (PI). For all strategies except the PV benchmark, we
+consider several standard values of the bandwidth level α. As a comparison, we also include the
+buy-and-hold S&P500 and the crude oil ETF strategies.
+Figure 6 illustrates how the trading signals diﬀer across the ﬁve statistical arbitrage strategies,
+for the baseline value α = 0.20 of the bandwidth level. We immediately notice that the number
+of trades over the test sample varies signiﬁcantly across the diﬀerent strategies. Excluding the
+PV strategy that entails always an open position as soon as St̸= 0, we document a minimum of
+twelve trades with the PredI strategy and a maximum of thirty-ﬁve trades with the PI strategy.
+Moreover, also the length of the open positions varies considerably: indeed, we observe trading
+positions that are opened on a given day and closed on the following day together with positions
+that remain open for several months.
+6In Table 4, thet-ratio (mean divided by standard deviation) provides a quantiﬁcation of estimation uncertainty.
+
+=== PAGE 20 ===
+20 V. FANELLI, C. FONTANA, AND F. ROTONDI
+-15
+-10
+-5
+0
+5
+10
+Strategy 1: plain Vanilla (PV)
+Spread
+Opening signal
+Closing signal
+-15
+-10
+-5
+0
+5
+10
+Strategy 2: probability interval (ProbI)
+Spread
+Probability interval bounds
+Opening signal
+Closing signal
+-15
+-10
+-5
+0
+5
+10
+Strategy 3: predicted intervals (PredI)
+Spread
+Prediction interval bounds
+Opening signal
+Closing signal
+-15
+-10
+-5
+0
+5
+10
+Strategy 4: realized increments (RI)
+Spread
+Opening signal
+Closing signal
+Jul 2022 Sep 2022 Nov 2022 Jan 2023 Mar 2023 May 2023 Jul 2023
+-15
+-10
+-5
+0
+5
+10
+Strategy 5: predicted increment (PI)
+Spread
+Opening signal
+Closing signal
+Figure 6. Opening/closing signals of the statistical arbitrage strategies described in Section
+3.1, with bandwith level α = 0.20, over the test sample described in Section 4.1.
+
+=== PAGE 21 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 21
+PV ProbI PredI RI PI Ex. S&P Ex. ETF
+α = 0.20
+R -0.0091 0.1043 0.1518 -0.0244 0.0230 0.1174 -0.2847
+SR -0.0025 0.8335 ∗ 1.1792∗ -0.1508 0.2359 0.6729 -0.7436
+p-val. SR test 0.5125 0.0765 0.0615 0.635 0.3790 0.2360 0.8710
+NTW 37 24 12 30 35
+mean RTW -0.0002 0.0042 ∗∗ 0.0120∗∗ -0.0008 0.0007
+p-val. RTW 0.9053 0.0251 0.0467 0.6547 0.7013
+% RTW
+j > 0 0.5135 0.6667 0.8333 0.4000 0.5714
+p-val. WRC 0.0650 best from WRC: PredI ∗
+ProbI PredI RI PI ProbI PredI RI PI
+α = 0.30 α = 0.25
+R 0.1055 0.1394 -0.0471 0.0174 0.1043 0.1668 -0.0432 0.0243
+SR 0.8151∗ 1.1010∗ -0.3137 0.1955 0.8335 ∗ 1.2562∗∗ -0.2909 0.2458
+p-val. SR test 0.0795 0.0605 0.7270 0.3995 0.0765 0.0360 0.7170 0.3715
+NTW 26 18 35 36 24 15 33 35
+mean RTW 0.0039∗∗ 0.0073∗∗ -0.0013 0.0005 0.0042 ∗∗ 0.0104∗∗∗ -0.0013 0.0007
+p-val. RTW 0.0496 0.0202 0.4320 0.7639 0.0251 0.0075 0.4702 0.6852
+% RTW
+j > 0 0.6538 0.8333 0.4000 0.5556 0.6667 0.8667 0.3939 0.5714
+p-val. WRC 0.0745 best from WRC: PredI ∗ 0.0360 best from WRC: PredI ∗∗
+α = 0.15 α = 0.05
+R 0.0572 0.1632 0.0206 0.0416 0.0559 0.0729 -0.0020 0.1994
+SR 0.5171 1.3032 ∗∗ 0.2373 0.3685 0.7556 0.7244 -0.0319 1.3136 ∗∗
+p-val. SR test 0.1520 0.0180 0.3670 0.2925 0.1030 0.1250 0.5290 0.0135
+NTW 18 10 24 34 7 5 11 27
+mean RTW 0.0031 0.0153 ∗∗ 0.0009 0.0013 0.0079 0.0142 ∗ -0.0001 0.0068 ∗∗
+p-val. RTW 0.2251 0.0110 0.6727 0.4944 0.1657 0.0551 0.9720 0.0136
+% RTW
+j > 0 0.6667 0.90000 0.5417 0.6176 0.7143 1.0000 0.5455 0.7407
+p-val. WRC 0.0335 best from WRC: PredI ∗∗ 0.0110 best from WRC: PI ∗∗
+Table 5. Performances of the statistical arbitrage strategies for diﬀerent bandwidth levels α
+over the test sample of Section 4.1 considering the Brent, the Shanghai and the WTI futures.
+Statistical signiﬁcance is denoted by ∗, ∗∗ and ∗∗∗, corresponding to the 10%, 5% and 1% levels,
+respectively.
+Table 5 summarizes the performance of all the strategies introduced in Section 3.1, considering
+diﬀerent values of the bandwidth level α and the transaction cost parameters reported in Table
+1. Note that the PV, Ex. S&P, and Ex. ETF strategies do not depend on α: accordingly, their
+performance measures are reported only once in the table.
+To assess the statistical signiﬁcance of the performance of the proposed strategies, Table
+5 reports, alongside the performance metrics considered in Section 3.2, the results of several
+statistical tests. For each statistical arbitrage strategy, the following quantities are reported:
+• the overall annualized return R over the test sample, as deﬁned in (3.2);
+• the annualized Sharpe Ratio SR, deﬁned in (3.4);
+• the p-value of the test 7 for the statistical signiﬁcance of the Sharpe Ratio, as proposed
+in [Ledoit and Wolf, 2008], conducted against the null hypothesis H0 :SR = 0, which is
+appropriate since the performance of all strategies is evaluated in terms of excess returns;
+• the total number NTW of completed trades over the entire test sample;
+• the sample mean of the trading-window returns RTW ={RTW
+1 ,...,R TW
+NTW};
+• the p-value of the standard t-test for the null hypothesis that the mean of RTW is zero;
+7The test is implemented using the ﬁxed-size circular block bootstrap considered in [Ledoit and Wolf, 2008], based
+on 2,000 bootstrap replications with 20 blocks each.
+
+=== PAGE 22 ===
+22 V. FANELLI, C. FONTANA, AND F. ROTONDI
+• the percentage of strictly positive trading-window returns in RTW;
+• the p-value of the White Reality Check (WRC) 8 proposed by [White, 2000] and im-
+plemented following [Sullivan et al., 1999]. This test evaluates whether, within a set
+of strategies backtested on the same dataset, at least one strategy signiﬁcantly outper-
+forms both the others and a benchmark, here again taken to be a zero-return investment.
+Along with the WRCp-value, we also report the best-performing strategy in our sample.
+First of all, we notice that the ETF on the crude oil futures market performs poorly on the
+test sample. This is coherent with the global decline of crude oil futures prices over the test
+sample which is clear from Figure 1. In contrast, the S&P performed relatively well, but its
+Sharpe Ratio is not statistically signiﬁcant at any conventional conﬁdence level.
+Overall, the results reported in Table 5 indicate a clear advantage of the forward-looking
+strategies based on the proposed AR-HMM model, namely PredI and PI, over the model-free
+backward-looking strategies ProbI and RI. Across all considered values of the bandwidth level,
+PredI consistently yields the highest annualized returns and Sharpe ratios among the statistical
+arbitrage strategies, often attaining statistical signiﬁcance according to the Sharpe Ratio test.
+The PI strategy also performs strongly, particularly for smaller values of α, where it combines
+high returns with a limited number of trades and favorable trading-window statistics. In con-
+trast, the backward-looking ProbI strategy exhibits positive but generally weaker performance,
+while the RI strategy fails to deliver consistent proﬁtability and is never statistically signiﬁcant.
+The superiority of the forward-looking approaches is further conﬁrmed by the White Reality
+Check, which repeatedly identiﬁes PredI (and, for the smallest value of α, PI) as the best-
+performing strategy within the set, with rejection of the null hypothesis of no superior strategy
+at conventional signiﬁcance levels. Taken together, these results suggest that explicitly model-
+ing the joint dynamics of the spread and its latent regimes yields economically and statistically
+meaningful gains relative to purely distributional backward-looking alternatives.
+Finally, we observe that the magnitude of these returns is consistent with the results in [Hain
+et al., 2018], that document that this kind of statistical arbitrage strategies involving commodity
+futures yield excess returns of about 6%-8% annually.
+Remark 4.2. It is worth noting that, for all statistical arbitrage strategies tested in our study,
+the series of daily returns include extended periods in which no position is open and returns
+are therefore equal zero. The resulting dilution of the unconditional daily mean may attenuate
+the Sharpe ratio relative to the proﬁtability realized during active trading windows, potentially
+reducing the power of statistical Sharpe ratio tests based on daily returns. This issue further
+motivates the interest of performing a complementary analysis based on trading-window returns,
+as introduced in Section 3.2.
+Remark 4.3 (Robustness of trading strategy performance to ﬁltering initialization) . Table 6
+provides evidence on the robustness of the performance of the PredI and PI strategies with
+respect to the initialization of the ﬁltering algorithm. For conciseness, we report the annualized
+return R, the Sharpe ratio SR, and the mean trading-window return RTW. Across 100 runs of
+the ﬁlter-based EM algorithm with randomized initial conditions as described in Remark 4.1,
+both strategies exhibit limited dispersion in all reported performance measures. The standard
+deviations of R, SR and RTW are small relative to their corresponding means, resulting in
+8The test is implemented using the stationary bootstrap of [Politis and Romano, 1994], with 2,000 bootstrap
+replications and an average block length of 20.
+
+=== PAGE 23 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 23
+PredI PI
+R SR mean RTW R SR mean RTW
+baseline 0.1518 1.1792 0.012 0.023 0.2359 0.0007
+mean 0.1679 1.2718 0.0125 0.0374 0.3406 0.0012
+std. dev. 0.0349 0.254 0.0033 0.0094 0.0706 0.0005
+t-ratio 4.808 5.008 3.8159 4.0001 4.8235 2.484
+Table 6. Robustness of the performance of the PredI and PI strategies with respect to the
+initialization of the ﬁltering algorithm. Reported means and standard deviations are computed
+from 100 runs of the algorithm with random initializations, as described in Remark 4.1.
+PV ProbI PredI RI PI Ex. S&P Ex. ETF
+VaR99% -2.5078% -2.5078% -2.5078% -2.6663% -2.5078% -2.8106% -5.3009%
+VaR95% -1.5197% -1.3472% -1.3178% -1.4422% -1.5197% -1.7337% -3.8152%
+VaR90% -1.1033% -1.0294% -0.8052% -1.0294% -1.1033% -1.3019% -3.1380%
+ES99% -2.7297% -2.7297% -2.7297% -2.8093% -2.7297% -3.5073% -6.9106%
+ES95% -1.8981% -1.8324% -1.8155% -1.896% -1.8981% -2.435% -5.0296%
+ES90% -1.5848% -1.5259% -1.4400% -1.5728% -1.5848% -1.9961% -4.2791%
+MDD -10.1668% -6.3788% -5.7282% -10.7311% -9.3580% -15.5447% -39.4747%
+Table 7. Bootstrapped estimates of the daily VaRs/ESs/MDD of daily returns over the test
+sample of Section 4.1 including the Brent, the Shanghai and the WTI futures contracts.
+consistently large t-ratios. This pattern indicates that the observed proﬁtability is not driven
+by speciﬁc initialization choices or by convergence to isolated local optima of the likelihood, but
+instead reﬂects stable features of the underlying spread modeling and ﬁltering framework.
+4.2.1. Risk analysis. Statistical arbitrage strategies might involve a considerable ﬁnancial risk.
+In particular, when opening a position, the investor does not know when the futures prices will
+realign or whether convergence will ever be reached. As a consequence, the investor might ﬁnd
+herself stuck in a costly position to maintain (due to margin calls) and that does not generate
+proﬁts for a prolonged period of time. In this section, we assess the riskiness of the statistical
+arbitrage strategies by means of a bootstrap-based analysis. We conduct the analysis using the
+baseline bandwidth level α = 0.20, an intermediate speciﬁcation within the range considered
+above that balances trading frequency and transaction costs, as discussed in Section 3.1.
+To provide a comprehensive assessment of the risk proﬁle of the trading strategies described
+in Section 3.1, and to overcome the limitations of the Sharpe ratio, which depends solely on the
+ﬁrst two moments of the return distribution, we adopt a resampling-based approach. Speciﬁ-
+cally, we employ the stationary bootstrap of [Politis and Romano, 1994] with 2,000 replications
+and an expected block length of 20 to account for serial dependence in daily returns. Using this
+procedure, we compute out-of-sample risk measures at daily frequency, including the left-tail
+Value-at-Risk (VaR), the corresponding Expected Shortfall (ES) and the Maximum Drawdown
+(MDD). In addition, the bootstrap resampling scheme allows us to recover the empirical distri-
+bution of annual returns R. This enables a full characterization of the distributional properties
+of strategy performance beyond location and scale measures.
+The results reported in Table 7 indicate that the proposed strategies exhibit substantially
+lower tail risk and drawdown relative to the excess return benchmarks, in particular when com-
+pared to the Ex. ETF strategy, which displays larger losses and signiﬁcantly deeper drawdowns.
+
+=== PAGE 24 ===
+24 V. FANELLI, C. FONTANA, AND F. ROTONDI
+-0.4 -0.2 0 0.2 0.4 0.6
+0
+1
+2
+3
+4
+5
+Strategy PV
+-0.2 0 0.2 0.4 0.6
+0
+1
+2
+3
+4
+5
+Stragies ProbI and PredI
+ProbI
+PredI
+-0.4 -0.2 0 0.2 0.4 0.6
+0
+1
+2
+3
+4
+5
+6
+Strategies RI and PI
+RI
+PI
+Figure 7. Bootstrapped KDEs of annual returns over the test sample of Section 4.1 including
+the Brent, the Shanghai and the WTI futures contracts.
+By contrast, the proposed statistical arbitrage strategies tend to generate less volatile returns.
+This aligns with the trading signals shown in Figure 6, where, apart from one long position
+shortly after the start of the test period, most positions are held for relatively short durations,
+allowing for quick convergence and the realization of positive proﬁts. While mild diﬀerences
+across strategies emerge at conventional levels, at the 99% level the scarcity of extreme obser-
+vations limits the empirical discrimination of downside risk measures.
+Figure 7 reports the bootstrap-based kernel density estimates of the annualized returns of
+the ﬁve strategies introduced in Section 3.1 over the test sample. The dispersion and location
+of the distributions diﬀer across strategy classes. In particular, the plain vanilla (PV) strategy
+exhibits a comparatively symmetric distribution concentrated around its central tendency. We
+can observe that for the ProbI and PredI strategies the estimated densities are centered around
+positive returns. The density of the PredI strategy is moderately shifted to the right relative to
+that of its backward-looking counterpart, ProbI, suggesting a tendency toward higher returns.
+By contrast, the distributions of the RI and PI strategies display noticeable diﬀerences in shape
+and dispersion, with neither strategy dominating the other across the support of the distribution.
+4.3. Choice of the underlying futures contracts. In order to assess the relevance of the
+results reported in the previous subsection, we test the same statistical arbitrage strategies using
+diﬀerent choices of futures contracts. First, we follow the traditional approach to pairs trading
+by using strategies that involve only two futures contracts instead of three. Then, we consider
+an alternative triplet of securities, replacing the recently introduced Shanghai futures with the
+
+=== PAGE 25 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 25
+0.8 0.9 1 1.1 1.2
+% of original transaction costs
+-0.05
+0
+0.05
+0.1
+0.15
+0.2
+Annualized return: Brent, Shanghai, WTI
+0.8 0.9 1 1.1 1.2
+% of original transaction costs
+-0.5
+0
+0.5
+1
+1.5
+Annualized Sharpe Ratio: Brent, Shanghai, WTI
+Figure 8. Performances of the strategies with respect to diﬀerent percentages of the vector
+collecting the original transaction costs ci in Table 1; t0 = 03/26/2018, tB = 07/01/2022.
+Dubai crude oil futures, a well-established benchmark for crude oil. Finally, we also consider a
+strategy involving all the four futures contracts: Brent, Dubai, Shanghai, and WTI.
+The results of this analysis are reported in Table 8, where, for the sake of brevity, we ﬁx the
+bandwidth levelα at 0.20 and omit thep-values associated with the [Ledoit and Wolf, 2008] test
+for the Sharpe ratio and the standard t-test for the mean trading-window returns, indicating
+statistical signiﬁcance using the conventional notation instead. For comparison purposes, the
+ﬁrst row replicates the data from Table 5, while the performances of the benchmark passive
+strategies, S&P (R: 11.74%, SR: 0.6729) and ETF ( R: -28.47%, SR: -0.7436), are omitted.
+Transaction costs speciﬁc to each futures contract are again included, as speciﬁed in Table 1.
+Interestingly, when evaluating potential pairs of securities for our strategies, some combinations
+did not exhibit statistical evidence of cointegration 9, at least over our training sample (these
+pairs include WTI-Dubai, Shanghai-WTI and, perhaps unexpectedly, Brent-WTI). This suggests
+that including at least three contracts in the strategy can be advantageous when standard
+cointegration does not hold between individual pairs.
+As shown in Table 8, the statistical arbitrage strategies based on our modeling framework,
+namely the PredI and PI strategies, exhibit consistently strong performance across the diﬀerent
+sets of securities considered. According to the White Reality Check of [Sullivan et al., 1999], one
+of these two strategies is always identiﬁed as the best-performing alternative. Moreover, the ma-
+jority of the reported performance measures are statistically signiﬁcant, with the PredI strategy
+in particular delivering robust and economically meaningful results across all conﬁgurations.
+4.4. Robustness analysis. To further assess the robustness of our ﬁndings, we now systemati-
+cally repeat the analysis carried out in the previous sections for diﬀerent values of the transaction
+costs parametersci’s, the starting date t0 of the sample and the breaking date tB that separates
+the training sample from the test one. Similarly as in Section 4.2.1, the analysis is performed
+using the baseline bandwidth level α = 0.20, representing an balanced speciﬁcation among the
+range of α considered in Section 4.2.
+4.4.1. Sensitivity with respect to transaction costs. Figure 8 displays the performances of the
+statistical arbitrage strategies as a function of a multiple of the original values of the transaction
+9As explained in Section 4.1.2, cointegration is initially tested using the Johansen methodology. When this test
+did not detect cointegration, we also applied the Engle-Granger two-step procedure, considering both choices of
+dependent variable. Even with this alternative method, no evidence of cointegration was found.
+
+=== PAGE 26 ===
+26 V. FANELLI, C. FONTANA, AND F. ROTONDI
+PV ProbI PredI RI PI
+Brent - Shanghai - WTI
+R -0.0091 0.1043 0.1518 -0.0244 0.023
+SR -0.0025 0.8335 ∗ 1.1792∗ -0.1508 0.2359
+mean RTW -0.0002 0.0042 ∗∗ 0.012∗∗ -0.0008 0.0007
+p-val. WRC 0.065 best from WRC: PredI ∗
+Brent - Shanghai
+R 0.1316 0.104 0.3621 0.0359 0.1711
+SR 0.7561∗ 0.6382 1.7738 ∗∗∗ 0.2856 0.9302 ∗
+mean RTW 0.0041 0.0044 0.0225 ∗∗∗ 0.0014 0.0054
+p-val. WRC 0.011 best from WRC: PredI ∗∗
+Brent - Dubai
+R 0.1478 0.099 0.1214 0.0692 0.1479
+SR 1.8001∗∗∗ 1.3823∗∗ 1.5267∗∗∗ 1.1975∗ 1.8156∗∗∗
+mean RTW 0.005∗∗∗ 0.0056∗∗∗ 0.007∗∗∗ 0.0032∗∗ 0.0058∗∗∗
+p-val. WRC 0.0035 best from WRC: PI ∗∗∗
+Brent - Shanghai - Dubai
+R 0.1014 0.0329 0.0692 0.0014 0.1129
+SR 1.229∗∗ 0.5189 0.915 ∗∗ 0.053 1.3569 ∗∗
+mean RTW 0.003∗∗ 0.0019 0.0056 ∗∗ 0.0001 0.0041 ∗∗∗
+p-val. WRC 0.0135 best from WRC: PI ∗∗
+Brent - WTI - Dubai
+R 0.113 0.069 0.122 0.0511 0.1163
+SR 1.4469∗∗ 1.007∗ 1.5607∗∗∗ 0.8929 1.4864 ∗∗
+mean RTW 0.0045∗∗ 0.0042∗∗ 0.007∗∗∗ 0.0026 0.0053 ∗∗∗
+p-val. WRC 0.009 best from WRC: PredI ∗∗∗
+Brent - Shanghai - WTI - Dubai
+R 0.1206 0.0554 0.0636 0.0085 0.1343
+SR 1.4311∗∗∗ 0.7912∗ 0.8691∗ 0.1657 1.5781 ∗∗∗
+mean RTW 0.0035∗∗ 0.0032∗ 0.0042 0.0004 0.0045 ∗∗∗
+p-val. WRC 0.004 best from WRC: PI ∗∗∗
+Table 8. Performances over the test sample including diﬀerent combinations of the Brent, the
+Dubai, the Shanghai and the WTI futures contracts.
+cost parameters in Table 1. Obviously, both the annualized return R and the Sharpe ratio SR
+are declining in c. The slope of this decline is proportional to the frequency of opening/closing
+positions: the performances of strategies PV, PredI and PI that prescribe the opening of several
+trades (see Figure 6) are the most sensible to the c’s while strategies ProbI and RI are less
+aﬀected by transaction costs. We ﬁnd that, over the considered time period, statistical arbi-
+trage strategies that include the Shanghai futures are quite robust with respect to the level of
+transaction costs. It is also noteworthy that the strategies that make use of the AR-HMM model
+introduced in Section 2.1, namely the PredI and the PI strategies, turn out to be very proﬁtable
+for small (but realistic) levels of transaction costs. In our view, this represents a further evidence
+of the potential advantages of relying on a stochastic model in the design of statistical arbitrage
+strategies.
+
+=== PAGE 27 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 27
+Apr18
+Jun18
+Aug18
+Oct18
+Dec18
+Feb19
+Apr19
+Jun19
+Aug19
+Oct19
+Dec19
+Feb20
+Apr20
+Jun20
+Aug20
+Oct20
+Dec20
+Feb21
+Starting date
+-0.15
+-0.1
+-0.05
+0
+0.05
+0.1
+0.15
+0.2
+Annualized return: Brent, Shanghai, WTI
+Apr18
+Jun18
+Aug18
+Oct18
+Dec18
+Feb19
+Apr19
+Jun19
+Aug19
+Oct19
+Dec19
+Feb20
+Apr20
+Jun20
+Aug20
+Oct20
+Dec20
+Feb21
+Starting date
+-1
+-0.5
+0
+0.5
+1
+1.5
+2
+Annualized Sharpe Ratio: Brent, Shanghai, WTI
+Figure 9. Performances of the strategies with respect to t0; tB = 07/01/2022. Missing data-
+points are due to the rejection of cointegration among the futures contract over the related time
+window.
+4.4.2. Sensitivity with respect to t0. Figure 9 depicts the performance of our strategies as a
+function of the starting date t0 of the sample. Since the breaking date tB is ﬁxed, if t0 moves
+forward the number of observations in the training sample shrinks. This is expected to worsen
+the quality of the ﬁlter-based estimates derived according to the algorithm described in Section
+2.2, due to the availability of a smaller number of observations. As we can see from Figure
+9, reducing the training sample weakens the cointegrating relationship among the time series
+and, as a consequence, lowers the overall performance of our strategies. This indicates that,
+in order to be proﬁtable, our statistical arbitrage strategies require a minimum sample size for
+the model to be accurately estimated. From Figure 9 we can also notice that the dataset is
+signiﬁcantly aﬀected by the market turmoil of the COVID-19 pandemics. Given the rather
+recent introduction of the Shanghai futures, this issue cannot be avoided, since the available
+dataset is relatively small.
+4.4.3. Sensitivity with respect to tB. Figure 10 shows the performance of our strategies as a
+function of the breaking date tB. As tB moves backward, the training sample shrinks, while the
+test sample becomes longer. The impact on the performance of statistical arbitrage strategies
+is therefore twofold. On the one hand, reducing the size of the training sample weakens the
+reliability of estimated cointegration model. On the other hand, a larger test sample provides
+
+=== PAGE 28 ===
+28 V. FANELLI, C. FONTANA, AND F. ROTONDI
+Jul21
+Sep21
+Nov21
+Jan22
+Mar22
+May22
+Jul22
+Sep22
+Nov22
+Jan23
+Breaking date
+-0.1
+0
+0.1
+0.2
+0.3
+Annualized return: Brent, Shanghai, WTI
+Jul21
+Sep21
+Nov21
+Jan22
+Mar22
+May22
+Jul22
+Sep22
+Nov22
+Jan23
+Breaking date
+-1
+-0.5
+0
+0.5
+1
+1.5
+2
+2.5
+Annualized Sharpe Ratio: Brent, Shanghai, WTI
+Figure 10. Performances of the strategies with respect to tB; t0 = 03/26/2018.
+more opportunities for proﬁtable trades. In our dataset, a small decline in the performance is
+registered for tB after January 2022. Bringing tB forward has ambiguous eﬀects as well: the
+cointegration is estimated over a larger training sample but there is less time to take advantage
+of that. As shown in Figure 10, in our dataset we document a small increase of the performances
+for tB after July 2022.
+5. Conclusions
+In this work, we have investigated statistical arbitrage strategies that extend classical pairs
+trading strategies, involving the two established crude oil futures contracts, the Brent and the
+WTI, together with the more recently introduced Shanghai crude oil futures. We have docu-
+mented that the time series of the three futures prices are cointegrated. In order to dynamically
+model the resulting cointegration spread, we have proposed a mean-reverting process with regime
+switching modulated by an unobservable Markov chain. The model is estimated by relying on
+a ﬁlter-based version of the EM algorithm, thereby ensuring that the model stays dynamically
+tuned to the market situation. We evaluate several statistical arbitrage strategies based on both
+backward-looking and model-based forward-looking signals. The empirical results show that
+strategies grounded in the proposed regime-switching model deliver economically meaningful
+and robust performance, even under conservative levels of transaction costs. In particular, in-
+corporating the Shanghai crude oil futures enhances proﬁtability, suggesting that this relatively
+
+=== PAGE 29 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 29
+new asset yields relative-value trading opportunities. Moreover, the use of more than two futures
+contracts enables eﬀective arbitrage execution even when pairwise cointegration is absent.
+Based on these results, we believe that it would be interesting to evaluate alternative invest-
+ment strategies based on our stochastic model and study optimal portfolio problems by relying
+on the techniques of stochastic optimal control under partial information.
+References
+[Alizadeh and Nomikos, 2008] Alizadeh, A. and Nomikos, N. (2008). Performance of statistical arbitrage in
+petroleum futures markets. Journal of Energy Markets , 1(2):3–33.
+[Avellaneda and Lee, 2010] Avellaneda, M. and Lee, J.-H. (2010). Statistical arbitrage in the US equities market.
+Quantitative Finance, 10(7):761–782.
+[Baviera and Baldi, 2019] Baviera, R. and Baldi, T. S. (2019). Stop-loss and leverage in optimal statistical arbi-
+trage with an application to energy market. Energy Economics, 79:130–143.
+[Bertram, 2010] Bertram, W. (2010). Analytic solutions for optimal statistical arbitrage trading. Physica A ,
+389(11):2234–2243.
+[Bock and Mestel, 2009] Bock, M. and Mestel, R. (2009). A regime-switching relative value arbitrage rule. In
+Fleischmann, B., Borgwardt, K.-H., Klein, R., and Tuma, A., editors, Operations Research Proceedings 2008,
+pages 9–14, Berlin, Heidelberg. Springer.
+[Bondarenko, 2003] Bondarenko, O. (2003). Statistical arbitrage and securities prices. Review of Financial Studies,
+16(3):875–919.
+[Burgess, 1999] Burgess, A. N. (1999). A Computational Methodology for Modelling the Dynamics of Statistical
+Arbitrage. PhD thesis, London Business School.
+[Caporin et al., 2019] Caporin, M., Fontini, F., and Talebbeydokhti, E. (2019). Testing persistence of WTI and
+Brent long-run relationship after the shale oil supply shock. Energy Economics, 79:21–31.
+[Cerqueti and Fanelli, 2021] Cerqueti, R. and Fanelli, V. (2021). Long memory and crude oil’s price predictability.
+Annals of Operations Research, 299:895–906.
+[Cerqueti et al., 2019] Cerqueti, R., Fanelli, V., and Rotundo, G. (2019). Long run analysis of crude oil portfolios.
+Energy Economics, 79:183–205.
+[Cotter et al., 2022] Cotter, J., Eyiah-Donkor, E., and Pot` ı, V. (2022). Commodity futures return predictability
+and intertemporal asset pricing. Journal of Commodity Markets , page 100289.
+[Cr´ epelli` ere et al., 2023] Cr´ epelli` ere, T., Pelster, M., and Zeisberger, S. (2023). Arbitrage in the market for cryp-
+tocurrencies. Journal of Financial Markets , 64:100817.
+[Cummins and Bucca, 2012] Cummins, M. and Bucca, A. (2012). Quantitative spread trading on crude oil and
+reﬁned products markets. Quantitative Finance, 12(12):1857–1875.
+[Do and Faﬀ, 2010] Do, B. and Faﬀ, R. (2010). Does simple pairs trading still work? Financial Analysts Journal,
+66(4):83–95.
+[Do and Faﬀ, 2012] Do, B. and Faﬀ, R. (2012). Are pairs trading proﬁts robust to trading costs? Journal of
+Financial Research, 35(2):261–287.
+[Dunis et al., 2006] Dunis, C., Laws, J., and Evans, B. (2006). Trading futures spreads: an application of corre-
+lation and threshold ﬁlters. Applied Financial Economics, 16(12):903–914.
+[Elliott et al., 1995] Elliott, R. J., Aggoun, L., and Moore, J. B. (1995). Hidden Markov Models: Estimation and
+Control. Springer, New York.
+[Elliott and Bradrania, 2018] Elliott, R. J. and Bradrania, R. (2018). Estimating a regime switching pairs trading
+model. Quantitative Finance, 18(5):877–883.
+[Elliott et al., 2005] Elliott, R. J., Van der Hoek, J., and Malcolm, W. P. (2005). Pairs trading. Quantitative
+Finance, 5(3):271–276.
+[Endres and St¨ ubinger, 2019] Endres, S. and St¨ ubinger, J. (2019). A ﬂexible regime switching model with pairs
+trading application to the s&p 500 high-frequency stock returns. Quantitative Finance, 19(10):1727–1740.
+[Engle and Granger, 1987] Engle, R. and Granger, C. (1987). Co-integration and error correction: representation,
+estimation and testing. Econometrica, 55:251–276.
+[Erlwein et al., 2010] Erlwein, C., Benth, F. E., and Mamon, R. (2010). HMM ﬁltering and parameter estimation
+of an electricity spot price model. Energy Economics, 32(5):1034–1043.
+
+=== PAGE 30 ===
+30 V. FANELLI, C. FONTANA, AND F. ROTONDI
+[Erlwein and Mamon, 2009] Erlwein, C. and Mamon, R. (2009). An online estimation scheme for a Hull-White
+model with HMM-driven parameters. Statistical Methods and Applications , 18:87–107.
+[Focardi et al., 2016] Focardi, S. M., Fabozzi, F. J., and Mitov, I. K. (2016). A new approach to statistical
+arbitrage: Strategies based on dynamic factor models of prices and their performance. Journal of Banking
+Finance, 65:134–155.
+[Fontana and Runggaldier, 2010] Fontana, C. and Runggaldier, W. J. (2010). Credit risk and incomplete in-
+formation: ﬁltering and EM parameter estimation. International Journal of Theoretical and Applied Finance ,
+13(5):683–715.
+[Galay, 2019] Galay, G. (2019). Are crude oil markets cointegrated? Testing the co-movement of weekly crude oil
+spot prices. Journal of Commodity Markets , 16:100088.
+[Gatev et al., 2006] Gatev, E., Goetzmann, W. N., and Rouwenhorst, K. G. (2006). Pairs trading: performance
+of a relative-value arbitrage rule. Review of Financial Studies , 19(3):797–827.
+[Grimm et al., 2020] Grimm, S., Erlwein-Sayer, C., and Mamon, R. (2020). Discrete-time implementation of
+continuous-time ﬁlters with application to regime-switching dynamics estimation. Nonlinear Analysis: Hybrid
+Systems, 35:100814.
+[Guidolin and Pedio, 2018] Guidolin, M. and Pedio, M. (2018). Essentials of time series for ﬁnancial applications .
+Academic Press, San Diego (CA).
+[Hain et al., 2018] Hain, M., Hess, J., and Uhrig-Homburg, M. (2018). Relative value arbitrage in European
+commodity markets. Energy Economics, 69:140–154.
+[Hamilton, 1994] Hamilton, J. D. (1994). Time Series Analysis . Princeton University Press, Princeton (NJ).
+[Hammoudeh et al., 2008] Hammoudeh, S., Ewing, B., and Thompson, M. (2008). Threshold cointegration anal-
+ysis of crude oil benchmarks. The Energy Journal , 29(4):79–95.
+[Huang and Huang, 2020] Huang, X. and Huang, S. (2020). Identifying the comovement of price between China‘s
+and international crude oil futures: a time-frequency perspective. International Review of Financial Analysis ,
+72:101562.
+[Ingersoll, 1987] Ingersoll, J. (1987). Theory of Financial Decision Making . Rowman & Littleﬁeld, Savage (MD).
+[Johansen, 1988] Johansen, S. (1988). Statistical analysis of cointegration vectors. Journal of Economic Dynamics
+and Control, 12(2):231–254.
+[Johansen, 1995] Johansen, S. (1995). Likelihood-based inference in cointegrated vector autoregressive models. Ok-
+ford University Press (UK).
+[Kristoufek and Vosvrda, 2014] Kristoufek, L. and Vosvrda, M. (2014). Commodity futures and market eﬃcency.
+Energy Econmics, 42:50–57.
+[Kwiatkowski et al., 1992] Kwiatkowski, D., Phillips, P., Schmidt, P., and Shin, Y. (1992). Testing the null hy-
+pothesis of stationarity against the alternative of a unit root: How sure are we that economic time series have a
+unit root? Journal of Econometrics , 54(1):159–178.
+[Ledoit and Wolf, 2008] Ledoit, O. and Wolf, M. (2008). Robust performance hypothesis testing with the Sharpe
+ratio. Journal of Empirical Finance , 15(5):850–859.
+[Lee and Papanicolaou, 2016] Lee, S. and Papanicolaou, A. (2016). Pairs trading of two assets with uncertainty in
+co-integration’s level of mean reversion.International Journal of Theoretical and Applied Finance, 19(8):1650054.
+[Marshall et al., 2013] Marshall, B. R., Nguyen, N. H., and Visaltanachoti, N. (2013). ETF arbitrage: Intraday
+evidence. Journal of Banking Finance , 37(9):3486–3498.
+[McLachlan and Krishnan, 2008] McLachlan, G. J. and Krishnan, T. (2008). The EM Algorithm and its Exten-
+sions. Wiley, Hoboken (NJ).
+[Niu et al., 2023] Niu, J., Ma, C., and Chang, C. (2023). The arbitrage strategy in the crude oil futures market
+of Shanghai international energy exchange. Economic Change and Restructuring , (56):1201–1223.
+[Perron, 1997] Perron, P. (1997). Further evidence on breaking trend functions in macroeconomic variables. Jour-
+nal of Econometrics , 80(2):355–385.
+[Phillips and Perron, 1988] Phillips, P. and Perron, P. (1988). Testing for a unit root in time series regression.
+Biometrika, 75(2):335–346.
+[Politis and Romano, 1994] Politis, D. N. and Romano, J. P. (1994). The stationary bootstrap. Journal of the
+American Statistical Association, 89(428):1303–1313.
+[Rein et al., 2021] Rein, C., R¨ uschendorf, L., and Schmidt, T. (2021). Generalized statistical arbitrage concepts
+and related gain strategies. Mathematical Finance, 31(2):563–594.
+
+=== PAGE 31 ===
+A HMM FOR STATISTICAL ARBITRAGE IN INTERNATIONAL CRUDE OIL FUTURES MARKETS 31
+[Said and Dickey, 1984] Said, S. and Dickey, D. (1984). Testing for unit roots in autoregressive-moving average
+models of unknown order. Biometrika, 71(3):599–607.
+[Sarmento and Horta, 2021] Sarmento, S. and Horta, N. (2021). A Machine Learning Based Pairs Trading in-
+vestment strategy. Springer, Princeton (NJ).
+[Sullivan et al., 1999] Sullivan, R., Timmermann, A., and White, H. (1999). Data-snooping, technical trading rule
+performance, and the bootstrap. The Journal of Finance , 54(5):1647–1691.
+[Tenyakov and Mamon, 2017] Tenyakov, A. and Mamon, R. (2017). A computing platform for pairs-trading online
+implementation via a blended Kalman-HMM ﬁltering approach. Journal of Big Data , 4:46.
+[Vidyamurthy, 2004] Vidyamurthy, G. (2004). Pairs Trading: Quantitative Methods and Analysis. Wiley, Hoboken
+(NJ).
+[White, 2000] White, H. (2000). A reality check for data snooping. Econometrica, 68(5):1097–1126.
+[Yang et al., 2020] Yang, C., Lv, F., Fang, L., and Shang, X. (2020). The pricing eﬃciency of crude oil futures in
+the Shanghai international exchange. Finance Research Letters, 36:101329.
+[Yang and Zhou, 2020] Yang, J. and Zhou, Y. (2020). Return and volatility transmission between China‘s and
+international crude oil futures markets: a ﬁrst look. Journal of Futures Markets , 40(6):860–884.
+[Yun and He, 2022] Yun, X. and He, J. (2022). Pairs trading and asset pricing. Paciﬁc-Basin Finance Journal ,
+72:101713.
+Department of Economics, University of Foggia, Italy.
+Email address: viviana.fanelli@unifg.it
+Department of Mathematics “Tullio Levi - Civita”, University of Padova, Italy.
+Email address: fontana@math.unipd.it
+Department of Finance, Bocconi University, Italy.
+Email address: rotondi.francesco@unibocconi.it
